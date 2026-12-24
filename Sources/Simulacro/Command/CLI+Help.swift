@@ -22,7 +22,7 @@ extension CLI {
           3. `flow <name> --map` runs it and keeps a screenshot per step next to the flow.
           4. `flow report <name>` reads the result back: per step its screen, note, services called, what was
              tapped (with its code) and accessibility. `flow export <name>` packs it all as a zip to hand over.
-          Never write a password in a flow: put ${PASSWORD} and pass it with `--set PASSWORD=...` or the environment.
+          Never write a password in a flow: put ${PASSWORD} and pass it with `--set PASSWORD=...` or SIMULACRO_VAR_PASSWORD.
         """
 
     static let help = """
@@ -79,7 +79,7 @@ extension CLI {
                                              `--until <n>` stops after step n and leaves the app there;
                                              `--map` keeps a screenshot per step next to the flow;
                                              `--variants light,dark,xl` runs it once per look, with a screenshot of each end. `${NAME}` is filled from `--set NAME=value`
-                                             or the environment, so a password never sits in the file
+                                             or the variable SIMULACRO_VAR_NAME, so a password never sits in the file
           simulacro flow save <name> <line>...   Saves a flow: each further argument is a line (or one argument with line
                                              breaks). Checked whole first; `--replace` to overwrite one
           simulacro flow show <name>         The text of a saved flow

@@ -19,7 +19,8 @@ final class FlowTests: XCTestCase {
     }
 
     func testFlowFillsPlaceholdersAndNamesTheMissingOne() {
-        let values = Flow.values(["flow", "x", "--set", "USER=ana", "--set", "KEY=a=b"], environment: ["USER": "env", "HOME": "/h"])
+        let values = Flow.values(
+            ["flow", "x", "--set", "USER=ana", "--set", "KEY=a=b"], environment: ["SIMULACRO_VAR_USER": "env", "SIMULACRO_VAR_HOME": "/h"])
         XCTAssertEqual(values["USER"], "ana")
         XCTAssertEqual(values["KEY"], "a=b")
         XCTAssertEqual(try Flow.fill(["type", "${USER}@${HOME}"], values: values, line: 1).get(), ["type", "ana@/h"])
@@ -28,11 +29,10 @@ final class FlowTests: XCTestCase {
         XCTAssertEqual(problem, .missing(name: "PASSWORD", line: 7))
     }
 
-    /// Through MCP: a flow it wrote must not type a token of the environment on a screen it can read.
-    func testAnAgentFillsOnlyTheVariablesLeftForIt() {
+    /// A flow written by an agent, or by someone else, must not type a token of the environment on a screen.
+    func testAFlowReadsOnlyTheVariablesLeftForIt() {
         let environment = ["AWS_SECRET": "s", "SIMULACRO_VAR_PASSWORD": "p"]
-        XCTAssertEqual(Flow.values(["--set", "USER=ana"], environment: environment, agent: true), ["USER": "ana", "PASSWORD": "p"])
-        XCTAssertEqual(Flow.values([], environment: environment), environment)
+        XCTAssertEqual(Flow.values(["--set", "USER=ana"], environment: environment), ["USER": "ana", "PASSWORD": "p"])
         for path in ["/etc/hosts", "../x", ".x", "a.flow"] { XCTAssertFalse(Flow.isPlain(path), path) }
         XCTAssertTrue(Flow.isPlain("sign in"))
     }

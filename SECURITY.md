@@ -27,7 +27,7 @@ It is not meant for, and does not work on, physical devices or release builds.
   one it went to; it cannot add a root certificate; a flow it saves may hold only `tap`, `type`, `swipe`, `wait` and
   `relaunch` steps (so it cannot leave either of those for you to run later) and goes under a plain name in the flows
   folder; it cannot export a flow's logs or choose where a file goes (the zip, a screenshot, a recording, a HAR), so it
-  overwrites nothing; it opens web links only to hosts the app has already sent requests to, or to this Mac, and other links only of the schemes that app declares; it runs flows by name, never by path, and fills their `${NAME}` with `--set` or with the variables you called `SIMULACRO_VAR_NAME`, not with the rest of the environment; and of the mocked responses it may add its own,
+  overwrites nothing; it opens web links only to hosts the app has already sent requests to, or to this Mac, and other links only of the schemes that app declares; it runs flows by name, never by path; it cannot put a document in Files; and of the mocked responses it may add its own,
   headers and delay included
   (their name starts with `agent: `, so you can tell them in Settings ▸ Network) and switch or remove only those,
   never a rule you wrote. A rule an agent leaves on keeps answering in place of the server until it is removed. All still work when you type the command yourself. An agent
@@ -41,8 +41,8 @@ It is not meant for, and does not work on, physical devices or release builds.
 - **Flows are plain text.** What is typed while recording is written to the flow, except in secure fields, which are
   never read and leave `${PASSWORD}`, also after the app's "show password" button. A password typed in the clear from
   the start is only recognized if the field declares it (`textContentType`). Keep anything else that is secret out of a flow the same way, above all in one
-  that lives in a repository. A value given with `--set` is visible in the process list while the flow runs; the
-  environment is not.
+  that lives in a repository. A value given with `--set` is visible in the process list while the flow runs; one
+  given in the variable `SIMULACRO_VAR_NAME` is not, and a flow reads no other variable of the environment.
 - **A PIN on a number pad the app draws itself** is not kept in the session: only that a number key was tapped. A flow you
   record does hold those taps, or it could not repeat them.
 - **Global shortcuts** are registered system-wide while Simulacro runs; they read no other keys.

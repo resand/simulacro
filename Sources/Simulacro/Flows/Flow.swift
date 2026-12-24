@@ -35,7 +35,8 @@ enum Flow {
             switch self {
             case .quote(let line): return "Line \(line): a quote is opened and never closed."
             case .missing(let name, let line):
-                return "Line \(line): ${\(name)} has no value. Give it with --set \(name)=<value>, or as an environment variable."
+                return
+                    "Line \(line): ${\(name)} has no value. Give it with --set \(name)=<value>, or in the environment as \(Flow.shared)\(name)."
             }
         }
     }
@@ -167,16 +168,14 @@ enum Flow {
         return .success(filled)
     }
 
-    /// `--set NAME=value`, as many times as needed, on top of the environment.
-    /// An agent could write a flow that types any variable (a token of the shell it was started from) and read it back
-    /// from the screen: for it, only those the person named `SIMULACRO_VAR_…` count, without that prefix.
-    static func values(_ arguments: [String], environment: [String: String], agent: Bool = false) -> [String: String] {
-        let shared = "SIMULACRO_VAR_"
-        var values = environment
-        if agent {
-            values = [:]
-            for (name, value) in environment where name.hasPrefix(shared) { values[String(name.dropFirst(shared.count))] = value }
-        }
+    /// How a variable of the environment is left for the flows: `SIMULACRO_VAR_PASSWORD` fills `${PASSWORD}`.
+    static let shared = "SIMULACRO_VAR_"
+
+    /// `--set NAME=value`, as many times as needed, on top of the variables left for the flows. Never the rest of the
+    /// environment: a flow written by an agent, or by someone else, could type a token of the shell on a screen.
+    static func values(_ arguments: [String], environment: [String: String]) -> [String: String] {
+        var values: [String: String] = [:]
+        for (name, value) in environment where name.hasPrefix(shared) { values[String(name.dropFirst(shared.count))] = value }
         for (index, argument) in arguments.enumerated() where argument == "--set" && index + 1 < arguments.count {
             let pair = arguments[index + 1].split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
             if pair.count == 2 { values[String(pair[0])] = String(pair[1]) }

@@ -140,6 +140,10 @@ enum CLI {
                     if CLI.agent, step.kind == .certificate {
                         return fail("A root certificate is a decision of trust: run `simulacro add` in a terminal yourself.")
                     }
+                    // It could be any file of the person's, and what is in Files can be opened and read on the screen.
+                    if CLI.agent, step.kind == .document {
+                        return fail("An agent cannot put a document in Files. Run `simulacro add` in a terminal yourself.")
+                    }
                     if CLI.agent, step.kind == .link, !agentMayOpen(whole, hosts: knownHosts, schemes: knownSchemes) {
                         return fail(unknownHost)
                     }

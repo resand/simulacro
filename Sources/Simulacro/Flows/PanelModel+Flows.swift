@@ -399,7 +399,8 @@ extension PanelModel {
         // `--app`: the one to open if none answers.
         process.arguments = ["flow", file.path, "--map"] + (app.isEmpty ? [] : ["--app", app]) + (restart ? ["--restart"] : [])
         // Through the environment, not the arguments: those show in the process list, and one of these is a password.
-        process.environment = ProcessInfo.processInfo.environment.merging(values.filter { !$0.value.isEmpty }) { $1 }
+        process.environment = ProcessInfo.processInfo.environment
+        for (name, value) in values where !value.isEmpty { process.environment?[Flow.shared + name] = value }
         process.environment?["SIMULACRO_FLOW_CONTROL"] = Flow.controlPath
         flowControl(control)
         process.standardOutput = pipe
