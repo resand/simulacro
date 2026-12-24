@@ -27,7 +27,7 @@ It is not meant for, and does not work on, physical devices or release builds.
   one it went to; it cannot add a root certificate; a flow it saves may hold only `tap`, `type`, `swipe`, `wait` and
   `relaunch` steps (so it cannot leave either of those for you to run later) and goes under a plain name in the flows
   folder; it cannot export a flow's logs or choose where a file goes (the zip, a screenshot, a recording, a HAR), so it
-  overwrites nothing; it opens web links only to hosts the app has already sent requests to, or to this Mac, and other links only of the schemes that app declares; it runs flows by name, never by path; it cannot put a document in Files; and of the mocked responses it may add its own,
+  overwrites nothing; it opens web links only to hosts the app has already sent requests to, or to this Mac, and other links only of the schemes that app declares; it runs flows by name, never by path; it cannot put a document in Files (a photo, a video or a contact it can, to test the app with it, and then see it on the screen); and of the mocked responses it may add its own,
   headers and delay included
   (their name starts with `agent: `, so you can tell them in Settings ▸ Network) and switch or remove only those,
   never a rule you wrote. A rule an agent leaves on keeps answering in place of the server until it is removed. All still work when you type the command yourself. An agent
