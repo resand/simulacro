@@ -148,7 +148,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 #### Security
 
 - **Hardened runtime.** The app is signed with it.
-- **What an agent may open and write.** Through MCP, an agent opens web links only to hosts the app already talks to (or this Mac) and other links only of the app's own schemes, runs flows by name and never by path, fills their `${NAME}` only with `--set` or the variables called `SIMULACRO_VAR_NAME`, and gives no output file to `screenshot`, `har` and `record`.
+- **What a flow can read.** `${NAME}` is filled from `--set` or from the variable `SIMULACRO_VAR_NAME`, never from the rest of the environment.
+- **What an agent may open and write.** Through MCP, an agent opens web links only to hosts the app already talks to (or this Mac) and other links only of the app's own schemes, runs flows by name and never by path, puts no document in Files, and gives no output file to `screenshot`, `har` and `record`.
 
 #### Under the hood
 

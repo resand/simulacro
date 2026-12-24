@@ -28,7 +28,7 @@ extension CLI {
         guard let text = try? String(contentsOf: Flow.file(name), encoding: .utf8) else {
             return fail("No flow at \(Flow.file(name).path).")
         }
-        let values = Flow.values(call.arguments, environment: ProcessInfo.processInfo.environment, agent: agent)
+        let values = Flow.values(call.arguments, environment: ProcessInfo.processInfo.environment)
         if let list = options["variants"] { return flowVariants(list, of: name, text: text, values: values, options: options) }
         return flow(
             text, values: values, timeout: options["timeout"], app: options["app"] ?? Flow.app(text),
@@ -417,6 +417,6 @@ extension CLI {
     /// A flow called from a flow gets the same values. Only those given with `--set`: the environment is inherited anyway.
     static func passed(_ values: [String: String]) -> [String] {
         let environment = ProcessInfo.processInfo.environment
-        return values.filter { environment[$0.key] != $0.value }.flatMap { ["--set", "\($0.key)=\($0.value)"] }
+        return values.filter { environment[Flow.shared + $0.key] != $0.value }.flatMap { ["--set", "\($0.key)=\($0.value)"] }
     }
 }

@@ -81,7 +81,7 @@ hold `tap`, `type`, `swipe`, `wait` and `relaunch` steps, and is a name in the f
 | `accessibility motion\|transparency\|borders on\|off` · `filter off\|grayscale\|protanopia\|deuteranopia\|tritanopia` | Display accommodations of the whole simulator. Put them back when done |
 | `biometrics enroll\|unenroll\|match\|fail` | Face ID / Touch ID: enrol first, then answer the app's prompt |
 | `record <seconds> [file]` · `trim <file> <from> <to>` | A video of the simulator; a cut of it |
-| `mcp` | The same commands as an MCP server (tools `simulacro` and `screenshot`). Through it, `add` refuses root certificates, `resend --url` refuses another host, `open` and `add` refuse web links to hosts the app does not talk to and schemes that are not the app's, `flow` takes a name and not a path, `${NAME}` is filled from `--set` or `SIMULACRO_VAR_NAME`, and no command takes an output file: ask the person to run those in a terminal |
+| `mcp` | The same commands as an MCP server (tools `simulacro` and `screenshot`). Through it, `add` refuses root certificates, `resend --url` refuses another host, `open` and `add` refuse web links to hosts the app does not talk to and schemes that are not the app's, `flow` takes a name and not a path, `add` refuses documents, and no command takes an output file: ask the person to run those in a terminal |
 | `info [bundle id]` | The installed app without running it: version, build, architectures, sizes, capabilities, permissions, frameworks inside |
 | `shake` · `memory` · `devices` · `builds` · `sessions` | Gestures, connected devices, Xcode build times, saved sessions |
 
