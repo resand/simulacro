@@ -19,7 +19,7 @@ Everything stays on your Mac: no account, no telemetry, no open ports.
 
 **Contents:** [Install](#install-and-open) · [Panel](#the-panel) · [Connecting an app](#connecting-an-app) · [Monitor](#monitor) · [Flows](#flows) · [Command](#command-for-scripts-and-agents) · [Agents](#agents-mcp) · [Limits](#known-limits) · [Development](#development)
 
-Requires macOS 26 and Xcode 27. Complete for native iOS apps (UIKit, SwiftUI); nearly everything also works with **Flutter apps on iOS**, and [what does not is listed](#native-and-flutter). Android is not covered.
+Requires macOS 26 on a Mac with Apple silicon, and Xcode 27. Complete for native iOS apps (UIKit, SwiftUI); nearly everything also works with **Flutter apps on iOS**, and [what does not is listed](#native-and-flutter). Android is not covered.
 
 ## Install and open
 
