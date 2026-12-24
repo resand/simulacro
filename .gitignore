@@ -1,0 +1,17 @@
+.build/
+.respaldo-*/
+.DS_Store
+*.xcuserstate
+dist/
+.swiftpm/
+xcuserdata/
+DerivedData/
+*.ips
+CLAUDE.md
+NOTAS.md
+.vscode/
+# Signing keys never belong here.
+*.p8
+*.p12
+*.pem
+*.cer

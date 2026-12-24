@@ -1,0 +1,66 @@
+# When a new version reaches main, builds the app and leaves a DRAFT release with its notes from the changelog.
+# Nobody sees it until someone reviews it and presses Publish, which is also what creates the tag vX.Y.Z.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [Info.plist]
+  workflow_dispatch: # again, after fixing something in a version that is still a draft
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Is there a version to release?
+        id: new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist)
+          awk -v title="## [$VERSION]" 'index($0, "## [") == 1 { on = index($0, title) == 1; next } on' CHANGELOG.md > notes.md
+          if ! grep -q '^- ' notes.md; then echo "::notice::CHANGELOG.md has no version $VERSION yet"; exit 0; fi
+          TAGS=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq '.[].ref') # if it cannot be asked, it stops here
+          if grep -qx "refs/tags/v$VERSION" <<<"$TAGS"; then echo "::notice::$VERSION is already published"; exit 0; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Developer ID certificate, in a keychain that goes away with this machine
+        if: steps.new.outputs.version
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+        run: |
+          [ -n "$P12" ] && [ -n "$NOTARY_KEY" ] || { echo "::error::Missing secrets: see Releasing in CONTRIBUTING.md"; exit 1; }
+          umask 077
+          KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
+          PASS=$(uuidgen)
+          security create-keychain -p "$PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$PASS" "$KEYCHAIN"
+          base64 -d <<<"$P12" > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$PASS" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          printf '%s\n' "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
+      - name: Check, build, sign, notarize and zip
+        if: steps.new.outputs.version
+        env:
+          IDENTITY: Developer ID Application
+          NOTARY: --key ${{ runner.temp }}/notary.p8 --key-id ${{ secrets.NOTARY_KEY_ID }} --issuer ${{ secrets.NOTARY_ISSUER }}
+        run: ./release.sh
+      - name: Draft release
+        if: steps.new.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.new.outputs.version }}
+        run: |
+          # Only an earlier draft is replaced, never something published.
+          if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then gh release delete "v$VERSION" --yes; fi
+          gh release create "v$VERSION" "dist/Simulacro-$VERSION.zip" --draft --target "$GITHUB_SHA" --title "Simulacro $VERSION" --notes-file notes.md

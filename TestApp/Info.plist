@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>dev.renes.simulacro.testapp</string>
+	<key>CFBundleExecutable</key><string>TestApp</string>
+	<key>CFBundleName</key><string>TestApp</string>
+	<key>CFBundleDisplayName</key><string>TestApp</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>MinimumOSVersion</key><string>17.0</string>
+	<key>UILaunchScreen</key><dict/>
+	<key>NSCameraUsageDescription</key><string>TestApp uses the camera to check Simulacro's simulated camera.</string>
+	<key>NSLocationWhenInUseUsageDescription</key><string>TestApp shows the location simulated by Simulacro.</string>
+	<key>CFBundleURLTypes</key>
+	<array><dict><key>CFBundleURLSchemes</key><array><string>testapp</string></array></dict></array>
+</dict>
+</plist>

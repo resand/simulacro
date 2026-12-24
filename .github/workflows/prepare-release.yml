@@ -1,0 +1,28 @@
+# Actions > Prepare release > Run workflow: writes the version on a branch and gives the link to open its pull request.
+# The person opens it, not this action: GitHub does not run Check on what an action opens.
+name: Prepare release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, such as 0.2.0"
+        required: true
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          ./bump.sh "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "chore/release-$VERSION"
+          git commit -am "Release $VERSION"
+          git push origin "chore/release-$VERSION"
+          echo "[Open the pull request of $VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...chore/release-$VERSION?expand=1)" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,43 @@
+name: Bug
+description: Something does not work as the README says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**This is public.** Do not attach session files, HAR files, databases or pictures with tokens or people's data."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      description: In TestApp if it happens there too.
+      placeholder: |
+        1. Relaunch the app with the bolt
+        2. Open Monitor > Network
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: The app is
+      options: [Native (UIKit or SwiftUI), Flutter, It happens with any app, I do not know]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: Simulacro 0.1, macOS 26.1, Xcode 27.0, iOS 27.0 (simulator)
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `simulacro status`
+      description: Optional. It names the connected app; change the name if it is private.
+      render: text
