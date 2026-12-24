@@ -20,8 +20,9 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           ./bump.sh "$VERSION"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # In the name of who runs it: a commit of the bot would make the merged one say it is a co-author.
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
           git switch -c "chore/release-$VERSION"
           git commit -am "Release $VERSION"
           git push origin "chore/release-$VERSION"
