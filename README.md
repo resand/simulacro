@@ -8,6 +8,8 @@
   <p>macOS 26 · Xcode 27 · iOS native and Flutter · <a href="LICENSE">MIT</a></p>
 </div>
 
+Debugging an iOS app in the simulator usually means juggling separate tools: a proxy to see the network, `simctl` in a terminal for permissions, push, location or screenshots, and Xcode for the logs. Simulacro puts them together in a panel beside the simulator and a window with your app's requests, screens, logs and databases. Use it to reproduce the hard cases (a failing response, a denied permission, another location, a camera the simulator does not have) and to repeat a test as a recorded flow, by hand or from a script or AI agent (MCP). It works with native apps and, for nearly everything, Flutter ones, entirely on your Mac, with no account or telemetry.
+
 <p align="center"><img src="docs/images/network.png" width="900" alt="The monitor on its Network tab: the requests of the app on the left and one POST with its response in color on the right"></p>
 
 - **Act on the simulator** without the terminal: captures, appearance, links, location, permissions, push and a simulated camera.
