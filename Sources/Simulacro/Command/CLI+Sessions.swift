@@ -285,9 +285,10 @@ extension CLI {
             }
             Thread.sleep(forTimeInterval: 0.3)
         } while Date() < deadline
-        guard let last else { return fail("Timed out: no request to \(url) was answered\(acted == nil ? "" : " after the last step").") }
-        if let error = last["error"] as? String, !error.isEmpty { return fail("\(url) failed: \(error)") }
-        return fail("\(url) answered \(last["status"] as? Int ?? 0), not \(status ?? "a success").")
+        // Never the text it looked for: in a flow it may carry a variable already filled in, and the step says which it was.
+        guard let last else { return fail("Timed out: no such request was answered\(acted == nil ? "" : " after the last step").") }
+        if let error = last["error"] as? String, !error.isEmpty { return fail("The request got no answer.") }
+        return fail("The request answered \(last["status"] as? Int ?? 0), not \(status ?? "a success").")
     }
 
     /// The latest request of a session whose URL contains that text and that started after `since`: one already on its way
