@@ -67,10 +67,15 @@ extension CLI {
           simulacro inspect <x> <y>          What is at that point (coordinates from `screen`): view, controller, actions
                                              with their method, and the file and line of each (apps built for debugging)
           simulacro tap <identifier>         Activates an element as a tap would (identifier from `screen`); also
-                                             `tap --label <text>` and `tap <x> <y>`. `--index <n>` skips earlier matches
+                                             `tap --label <text>` and `tap <x> <y>`. `--index <n>` skips earlier matches;
+                                             `--hold <s>` is a long press and `--double` a double tap
           simulacro type <text> [--clear]    Types into the field that has the keyboard (tap it first); "\n" presses return
           simulacro swipe <direction> [x y]  Scrolls: up, down, left or right; at a point, or the largest scroll view
-          simulacro wait <identifier>        Waits until an element is on screen (`--label <text>`, `--timeout <s>`, default 10)
+          simulacro wait <identifier>        Waits until an element is on screen (`--label <text>`, `--timeout <s>`, default 10);
+                                             `--gone` waits until it is not
+          simulacro expect <part of the URL> Waits for the answer to a request and fails if it is not the one expected
+                                             (`--status 200` or `2xx`, default any that is not an error; `--method M`,
+                                             `--timeout <s>`). In a flow, a request made since the last tap, typing or swipe
           simulacro relaunch [bundle id]     Starts the app again, connected, and waits until it answers (default: the app
                                              of the latest session). The usual first line of a flow
           simulacro flow                     Saved flows. `flow <name or file>` runs one: a text file of these commands, one

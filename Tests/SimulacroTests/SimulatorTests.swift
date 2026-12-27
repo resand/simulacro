@@ -163,6 +163,45 @@ final class SimulatorTests: XCTestCase {
         }
     }
 
+    func testPlace() {
+        XCTAssertEqual(Route.place(after: ["location", "booted", "set", "19.4,-99.1"]), "19.4,-99.1")
+        XCTAssertEqual(Route.place(after: ["location", "booted", "start", "--speed=5.0", "1,2", "3,4"]), "1,2 3,4")
+        XCTAssertEqual(Route.place(after: ["location", "booted", "run", "City Run"]), "City Run")
+        XCTAssertEqual(Route.place(after: ["location", "booted", "clear"]), "")
+        XCTAssertNil(Route.place(after: ["openurl", "booted", "app://set"]))
+        XCTAssertTrue(Route.isPlace(" 1, 2;3,4 ", "1,2 3,4"))
+        XCTAssertFalse(Route.isPlace("1,2", "1,2 3,4"))
+        XCTAssertFalse(Route.isPlace("", ""))
+    }
+
+    func testServices() {
+        let names = Services.groups.flatMap(\.names)
+        XCTAssertEqual(names.count, Set(names).count)
+        // Without any of these the simulator fills with retries, or opens no app at all.
+        XCTAssertTrue(Set(names).isDisjoint(with: ["sleepd", "financed", "nanoregistryd", "sharingd", "mediaanalysisd"]))
+        XCTAssertFalse(Services.recommended.contains("icloud"))
+        let printed = """
+            disabled services = {
+            \t"com.apple.nanonewscd" => enabled
+            \t"com.apple.healthd" => disabled
+            \t"com.apple.homed" => enabled
+            }
+            """
+        XCTAssertEqual(Services.off(from: printed), ["health"])
+        XCTAssertEqual(Services.off(from: ""), [])
+        // Only what changes, one service per call: `launchctl` ignores the second one without a word.
+        XCTAssertEqual(
+            Services.changes(from: printed, off: ["home"]).sorted { $0[1] < $1[1] },
+            [
+                ["enable", "system/com.apple.healthd"], ["disable", "system/com.apple.homed"], ["disable", "system/com.apple.homeeventsd"],
+                ["disable", "system/com.apple.tvremoted"],
+            ])
+        XCTAssertEqual(Services.changes(from: "", off: []), [])
+        let list = "PID\tStatus\tLabel\n-\t0\tcom.apple.healthd\n120\t0\tcom.apple.homed"
+        XCTAssertTrue(Services.check(printed: printed, list: list) == (off: 1, running: 0))
+        XCTAssertTrue(Services.check(printed: printed, list: "99\t0\tcom.apple.healthd") == (off: 1, running: 1))
+    }
+
     func testHardwareState() {
         let appearance = """
             Current User Interface Style: light

@@ -196,7 +196,17 @@ enum CLI {
             } else {
                 return fail("Usage: simulacro tap <identifier> | --label <text> | <x> <y>")
             }
-            return remote("tap", query) { "\($0["how"] ?? "")\t\($0["identifier"] ?? "")\t\($0["label"] ?? "")\t\($0["point"] ?? "")" }
+            if let hold = options["hold"] {
+                guard let seconds = Double(hold), (0.1...10).contains(seconds) else {
+                    return fail("--hold takes the seconds, from 0.1 to 10.")
+                }
+                query["hold"] = seconds
+            }
+            if options["double"] != nil { query["double"] = true }
+            let done = remote("tap", query) { "\($0["how"] ?? "")\t\($0["identifier"] ?? "")\t\($0["label"] ?? "")\t\($0["point"] ?? "")" }
+            // The app answers when the finger goes down: the next step must not start before it is up.
+            if done == 0 { Thread.sleep(forTimeInterval: query["hold"] as? Double ?? (options["double"] != nil ? 0.3 : 0)) }
+            return done
         case "type":
             guard let text = positional.first else { return fail("Usage: simulacro type <text> [--clear]") }
             // A typed "\n" means the return key, as in a shell string.
@@ -210,12 +220,19 @@ enum CLI {
             return remote("swipe", query) { $0["moved"] as? Bool == true ? "moved" : "already at the end" }
         case "wait":
             guard options["label"] != nil || positional.count == 1 else {
-                return fail("Usage: simulacro wait <identifier> | --label <text>")
+                return fail("Usage: simulacro wait <identifier> | --label <text> [--gone]")
+            }
+            if options["gone"] != nil {
+                guard let answered = gone(identifier: positional.first, label: options["label"], timeout: options["timeout"]) else {
+                    return fail(ScreenInfo.noAnswerText)
+                }
+                return answered ? 0 : fail("Timed out: that element is still on screen.")
             }
             guard let found = find(identifier: positional.first, label: options["label"], timeout: options["timeout"]) else {
                 return fail("Timed out: that element did not appear.")
             }
             print("\(found.identifier)\t\(found.label)\t\(found.frame)")
+        case "expect": return expectCommand(call)
         case "flow": return flowCommand(call)
         case "audit":
             guard let screen = ScreenInfo.capture() else { return fail(ScreenInfo.noAnswerText) }
@@ -258,6 +275,7 @@ enum CLI {
     struct Call {
         static let flags: Set = [
             "--errors", "--clear", "--map", "--framed", "--replace", "--with-logs", "--restart", "--flow", "--since-mark",
+            "--gone", "--double",
         ]
         let arguments: [String]
         var name: String { arguments[0] }

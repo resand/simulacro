@@ -80,7 +80,7 @@ static NSMutableDictionary *SMCTapStep(UIWindow *window, CGPoint point) {
 
 /// One finger, from where it went down to where it came up. `described` is what was under it when it went down:
 /// by the time it comes up the screen may already be another.
-void SMCRecordTouch(UIWindow *window, CGPoint start, CGPoint end, NSMutableDictionary *described) {
+void SMCRecordTouch(UIWindow *window, CGPoint start, CGPoint end, NSMutableDictionary *described, double held, NSUInteger count) {
     if (!gRecording) return;
     CGFloat dx = end.x - start.x, dy = end.y - start.y;
     NSMutableDictionary *step = described ?: SMCTapStep(window, start);
@@ -88,6 +88,14 @@ void SMCRecordTouch(UIWindow *window, CGPoint start, CGPoint end, NSMutableDicti
         // The finger went up the screen: the content scrolls up, which is what `swipe up` does.
         NSString *direction = fabs(dy) >= fabs(dx) ? (dy < 0 ? @"up" : @"down") : (dx < 0 ? @"left" : @"right");
         step = [@{@"do": @"swipe", @"direction": direction, @"x": @(round(start.x)), @"y": @(round(start.y))} mutableCopy];
+    } else if (held >= 0.5) { // what UIKit takes for a long press
+        step[@"hold"] = @(round(held * 10) / 10);
+    } else if (count == 2 && gSteps.count) {
+        // The second tap of two in a row on the same thing: one step. On a button it presses twice, as was done.
+        NSMutableDictionary *last = gSteps.lastObject;
+        BOOL same = [last[@"do"] isEqual:@"tap"] && !last[@"hold"] && [last[@"id"] isEqual:step[@"id"]] && [last[@"label"] isEqual:step[@"label"]]
+            && hypot([last[@"x"] doubleValue] - start.x, [last[@"y"] doubleValue] - start.y) < 40;
+        if (same) { last[@"double"] = @YES; SMCSaveSteps(); return; }
     }
     if (gSteps.count >= 500) return; // ponytail: a flow that long is a recording left on by mistake
     [gSteps addObject:step];
@@ -104,13 +112,14 @@ void SMCRecordEvent(UIEvent *event) {
         UIWindow *window = touch.window;
         if (touch.phase == UITouchPhaseBegan && window && !SMCIsSystemWindow(window)) {
             CGPoint point = [touch locationInView:window];
-            [down setObject:@{@"point": [NSValue valueWithCGPoint:point], @"step": SMCTapStep(window, point)} forKey:touch];
+            [down setObject:@{@"point": [NSValue valueWithCGPoint:point], @"step": SMCTapStep(window, point), @"time": @(touch.timestamp)} forKey:touch];
         } else if (touch.phase == UITouchPhaseEnded || touch.phase == UITouchPhaseCancelled) {
             NSDictionary *began = [down objectForKey:touch];
             if (!began) continue;
             [down removeObjectForKey:touch];
             CGPoint start = [began[@"point"] CGPointValue];
-            SMCRecordTouch(window, start, window ? [touch locationInView:window] : start, began[@"step"]);
+            SMCRecordTouch(window, start, window ? [touch locationInView:window] : start, began[@"step"],
+                           touch.timestamp - [began[@"time"] doubleValue], touch.tapCount);
         }
     }
     } @catch (NSException *exception) {}
@@ -207,6 +216,6 @@ NSDictionary *SMCRecordProbe(NSDictionary *query, UIWindow *window) {
     if (!gRecording) return @{@"ok": @NO, @"error": @"Not recording."};
     CGPoint start = CGPointMake([query[@"x"] doubleValue], [query[@"y"] doubleValue]);
     CGPoint end = query[@"x2"] ? CGPointMake([query[@"x2"] doubleValue], [query[@"y2"] doubleValue]) : start;
-    SMCRecordTouch(window, start, end, nil);
+    SMCRecordTouch(window, start, end, nil, [query[@"held"] doubleValue], 1);
     return @{@"ok": @YES, @"steps": @(gSteps.count)};
 }

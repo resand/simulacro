@@ -364,9 +364,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fitsRight = hub.maxX + 8 + panel.frame.width <= screen.frame.maxX
         let right = Prefs.side == "right" || (Prefs.side == "auto" && fitsRight)
         let x = right ? hub.maxX + 8 : hub.minX - 8 - panel.frame.width
-        // At the top next to the simulator, without running off the bottom of the screen.
+        // Level with the top of the window, without running off the bottom of the screen.
         let floor = (NSScreen.main ?? screen).visibleFrame.minY + 8
-        panel.setFrameTopLeftPoint(NSPoint(x: x, y: max(top - 60, floor + panel.frame.height)))
+        panel.setFrameTopLeftPoint(NSPoint(x: x, y: max(top + PanelView.margin, floor + panel.frame.height)))
         if !panel.isVisible { model.refresh() }
         panel.orderFront(nil)
     }

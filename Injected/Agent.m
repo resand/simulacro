@@ -2,9 +2,7 @@
 // and dots that show where the screen is touched (so they appear in a recording).
 //
 // Everything goes through public API from inside the app: a tap activates the control or the accessibility
-// element, as VoiceOver would. No synthetic touch events.
-// ponytail: custom gesture recognizers with no accessibility action cannot be tapped this way; synthesising
-// real UITouch events (private API, as KIF does) is the upgrade if that is ever needed.
+// element, as VoiceOver would. What only answers to a finger gets a real touch (Touch.m).
 
 #import "Flutter/Flutter.h"
 #import <UIKit/UIKit.h>
@@ -22,7 +20,7 @@ void SMCElementAt(id object, UIWindow *window, CGPoint point, NSInteger depth, i
 NSString *SMCName(Class class);
 NSArray *SMCChildren(id object); // Inspector.m
 
-BOOL SMCTouchTap(UIWindow *window, CGPoint point); // Touch.m
+BOOL SMCTouchTap(UIWindow *window, CGPoint point, double hold, NSInteger times); // Touch.m
 NSDictionary *SMCRuntime(void); // Runtime.m
 
 static CGRect SMCFrame(id object, UIWindow *window) {
@@ -195,11 +193,15 @@ static NSDictionary *SMCTap(NSDictionary *query) {
         return @{@"ok": @NO, @"error": @"Give an identifier, a label or a point."};
     }
     if (!home) return @{@"ok": @NO, @"error": @"The app has no window."};
-    NSString *how = SMCActivate(target, home, point);
-    if (!how && gDisabled) return @{@"ok": @NO, @"error": @"Found it, but it is disabled."};
+    // A long press and a double tap have no action to send: only a finger makes them.
+    double hold = [query[@"hold"] isKindOfClass:NSNumber.class] ? MIN(MAX([query[@"hold"] doubleValue], 0.06), 10) : 0.06;
+    NSInteger times = [query[@"double"] isEqual:@YES] ? 2 : 1;
+    BOOL finger = times > 1 || query[@"hold"];
+    NSString *how = finger ? nil : SMCActivate(target, home, point);
+    if (!how && !finger && gDisabled) return @{@"ok": @NO, @"error": @"Found it, but it is disabled."};
     // No action to send and nothing accessibility can activate: what is left is what the app itself listens to,
     // a gesture recognizer (UIKit), `onTapGesture` (SwiftUI) or a cell selection. Those only answer to a touch.
-    if (!how && CGRectContainsPoint(home.bounds, point) && SMCTouchTap(home, point)) how = @"touch";
+    if (!how && CGRectContainsPoint(home.bounds, point) && SMCTouchTap(home, point, hold, times)) how = @"touch";
     if (!how) return @{@"ok": @NO, @"error": @"Found it, but nothing there could be tapped (is it off screen?)."};
     CALayer *dot = SMCDot(home, point);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 4), dispatch_get_main_queue(), ^{ SMCFade(dot); });
