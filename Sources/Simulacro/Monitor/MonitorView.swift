@@ -11,11 +11,14 @@ struct MonitorView: View {
     /// The list on the left of Network and Flows, and the details column on the right of Flows.
     @AppStorage("monitor.sidebar") private var sidebar = true
     @AppStorage("flows.details") private var flowDetails = false
+    /// Whether the names of all the tabs fit. If they do not, the toolbar takes the tabs away: only the chosen one keeps its name.
+    @State private var wide = true
     static let tabs: [(id: String, name: String, symbol: String)] = [
         ("activity", "activity.title", "clock.arrow.circlepath"), ("requests", "common.requests", "arrow.up.arrow.down"),
         ("logs", "common.logs", "text.alignleft"),
         ("screen", "common.screen", "viewfinder"), ("data", "common.data", "cylinder.split.1x2"),
-        ("flows", "flows.title", "point.topleft.down.to.point.bottomright.curvepath"), ("info", "appinfo.title", "info.circle"),
+        ("flows", "flows.title", "point.topleft.down.to.point.bottomright.curvepath"), ("memory", "memory.title", "memorychip"),
+        ("info", "appinfo.title", "info.circle"),  // what the app is, not what it does: always the last
     ]
 
     var body: some View {
@@ -35,6 +38,7 @@ struct MonitorView: View {
                 case "data": DefaultsView(model: model)
                 case "flows": FlowsView(model: model)
                 case "info": AppInfoView(model: model)
+                case "memory": MemoryView(model: model)
                 default: NetworkView(model: model)
                 }
             }
@@ -95,18 +99,24 @@ struct MonitorView: View {
                         Button {
                             withAnimation(.snappy(duration: 0.25)) { model.monitorTab = tab.id }
                         } label: {
-                            Label(LocalizedStringKey(tab.name), systemImage: tab.symbol)
-                                .labelStyle(.titleAndIcon).lineLimit(1).fixedSize()
-                                .font(.subheadline.weight(chosen ? .semibold : .regular))
-                                .foregroundStyle(chosen ? .primary : .secondary)
-                                .padding(.horizontal, 11).padding(.vertical, 6)
-                                .background {
-                                    if chosen { Capsule().fill(.tint.opacity(0.28)).matchedGeometryEffect(id: "tab", in: tabSpace) }
+                            Group {
+                                if wide || chosen {
+                                    Label(LocalizedStringKey(tab.name), systemImage: tab.symbol).labelStyle(.titleAndIcon)
+                                } else {
+                                    Label(LocalizedStringKey(tab.name), systemImage: tab.symbol).labelStyle(.iconOnly)
                                 }
-                                .contentShape(.capsule)
+                            }
+                            .lineLimit(1).fixedSize()
+                            .font(.subheadline.weight(chosen ? .semibold : .regular))
+                            .foregroundStyle(chosen ? .primary : .secondary)
+                            .padding(.horizontal, wide ? 11 : 8).padding(.vertical, 6)
+                            .background {
+                                if chosen { Capsule().fill(.tint.opacity(0.28)).matchedGeometryEffect(id: "tab", in: tabSpace) }
+                            }
+                            .contentShape(.capsule)
                         }
-                        .buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : [])
-                        // ⌘1 to ⌘7, in the order they are in; each keeps its own when others are hidden.
+                        .buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : []).help(LocalizedStringKey(tab.name))
+                        // ⌘1 to ⌘8, in the order they are in; each keeps its own when others are hidden.
                         .keyboardShortcut(KeyEquivalent(Character("\((Self.tabs.firstIndex { $0.id == tab.id } ?? 0) + 1)")))
                     }
                 }
@@ -138,6 +148,12 @@ struct MonitorView: View {
                 }
             }
         }
-        .frame(minWidth: 860, minHeight: 480)
+        // Measured with eight tabs, a session with a long name and every button: 1,220 with names, 900 without.
+        .onGeometryChange(for: Bool.self) {
+            $0.size.width >= 1260
+        } action: {
+            wide = $0
+        }
+        .frame(minWidth: 900, minHeight: 480)
     }
 }

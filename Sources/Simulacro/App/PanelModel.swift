@@ -34,6 +34,7 @@ final class PanelModel {
             servicesOff = []
             servicesDraft = nil
             servicesCheck = nil
+            servicesFailed = false
         }
     }
     /// When the simulator started (`lastUsedAt`, which only a start changes). A location lasts until it restarts, so the one on show is of that start only.
@@ -56,6 +57,8 @@ final class PanelModel {
     var hardwareState = Hardware.State()
     /// Groups of `Services` the simulator starts without, and the ones picked in the panel but not applied yet.
     var servicesOff: Set<String> = []
+    /// The last change was left halfway: it can be tried again, although each group already has something off.
+    var servicesFailed = false
     var servicesDraft: Set<String>?
     /// What the simulator itself answers: services that are off, and how many of them are running all the same.
     var servicesCheck: (off: Int, running: Int)?
@@ -276,6 +279,10 @@ final class PanelModel {
 
     /// Result of the last permission change, so it is visible that the button did something.
     var permissionNote = ""
+    /// iOS ended the app to apply that change, as it does with most of them: it is opened again, and said: it looked like a crash.
+    var permissionClosed = false
+    /// How the app was last launched from here, to open it again the same way.
+    var launched: (app: String, language: String, zone: String)?
     /// What the last drop on the panel did, e.g. "3 added to the simulator".
     var dropNote = ""
     /// Says it in the panel. It goes away on its own, unless something else has been said there since.
@@ -295,11 +302,23 @@ final class PanelModel {
         let name = L(Self.services.first { $0.id == service }?.name ?? service)
         let result = ["grant": L("panel.allowed"), "revoke": L("panel.denied")][action] ?? L("panel.reset_the_app_will_ask")
         permissionNote = ""
+        permissionClosed = false
+        let run = runningSession
+        let simulator = udid
         Simctl.run(["privacy", "booted", action, service, app]) { status, _, stderr in
             self.error = Self.problem(status, stderr)
             if status == 0 {
                 self.permissionNote = "\(name): \(result)"
                 self.note(["privacy", action, self.service])
+                // The system ends it at once, but a moment after the command has answered.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                    // By now an iPhone or another simulator may have been chosen: what is open there is not to be touched.
+                    guard let run, run.app == self.app, run.device == self.target, simulator == self.udid, !run.refreshed().running
+                    else { return }
+                    self.permissionClosed = true
+                    let last = self.launched?.app == run.app ? self.launched : nil
+                    self.relaunch(language: last?.language ?? "", zone: last?.zone ?? "")
+                }
             }
         }
     }
@@ -428,6 +447,7 @@ final class PanelModel {
     /// The monitor window's undo stack: moving, tidying and removing things on the board can be undone with ⌘Z.
     @ObservationIgnored weak var boardUndo: UndoManager?
     /// What the chosen app's bundle says (the Info tab of the monitor).
+    var memory = MemoryState()
     var appInfo: [AppInfo.Group] = []
     var appInfoLoading = false
     /// The `subject` `appInfo` is about: until a read of the chosen one ends, the tab shows that it is reading, not "nothing".
@@ -451,10 +471,10 @@ final class PanelModel {
     /// The tabs there is something to see in. On a physical device only what is read from outside the app, and the ones
     /// a saved session fills when one is opened there.
     nonisolated static func monitorTabs(physical: Bool, saved: Bool, recording: Bool) -> [String] {
-        guard physical else { return ["activity", "requests", "logs", "screen", "data", "flows", "info"] }
+        guard physical else { return ["activity", "requests", "logs", "screen", "data", "flows", "memory", "info"] }
         return (saved ? ["activity", "requests"] : []) + ["logs", "data"] + (recording ? ["flows"] : []) + ["info"]
     }
-    private var chosenTab = "requests" {  // activity, requests, logs, screen, data, flows, info
+    private var chosenTab = "requests" {  // activity, requests, logs, screen, data, flows, info, memory
         didSet {
             if chosenTab == "activity", oldValue != chosenTab { rebuildActivity(force: true) }
             if oldValue == "logs", chosenTab != "logs" { consoleFocus = nil }

@@ -173,6 +173,11 @@ enum Source {
         return nil
     }
 
+    /// `Shop.(Cart in _8612…)` → `Shop.Cart`: Swift says in which file a private name is, and nobody writes it so.
+    static func plain(_ name: String) -> String {
+        name.replacing(/\(([^() ]+) in _[0-9A-F]+\)/) { $0.1 }
+    }
+
     /// Drops the symbols read so far: a rebuilt app has the same path and other addresses.
     static func forget() {
         symbols.withLock { $0 = [:] }
@@ -202,7 +207,7 @@ enum Source {
     /// Addresses of functions of the type `Module.Type` in the `nm` output, best first: the `body` of a
     /// SwiftUI view and then other functions of its own (the file will be the type's; the line, approximate).
     static func symbolAddresses(for type: String, in table: String, limit: Int = 40) -> [String] {
-        let parts = type.split(separator: ".").map(String.init)
+        let parts = plain(type).split(separator: ".").map(String.init)
         guard parts.count >= 2 else { return [] }
         // Swift mangled name: each part is preceded by its length (7TestApp11ContentView).
         let needle = parts.map { "\($0.count)\($0)" }.joined()
@@ -211,9 +216,10 @@ enum Source {
         for line in table.split(separator: "\n") where line.contains(needle) {
             let fields = line.split(separator: " ")
             guard fields.count == 3, fields[1].lowercased() == "t" else { continue }
+            // A private type has its file after its name: "33_" and 32 letters.
             if fields[2].contains(needle + "V4bodyQrvg") {
                 body.append("0x" + fields[0])
-            } else if others.count < limit, fields[2].contains(needle + "C") || fields[2].contains(needle + "V") {
+            } else if others.count < limit, ["C", "V", "33_"].contains(where: { fields[2].contains(needle + $0) }) {
                 others.append("0x" + fields[0])
             }
         }

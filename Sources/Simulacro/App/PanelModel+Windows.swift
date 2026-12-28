@@ -56,7 +56,7 @@ extension PanelModel {
             window.styleMask.insert(.fullSizeContentView)  // the content runs under the glass toolbar
             window.toolbarStyle = .unified
             window.titleVisibility = .hidden  // the title took room from the tabs; it still shows in Mission Control
-            window.setContentSize(NSSize(width: 1180, height: 720))
+            window.setContentSize(NSSize(width: 1280, height: 760))
             window.isReleasedWhenClosed = false
             window.center()
             networkWindow = window

@@ -192,7 +192,7 @@ struct ScreenInfo: Decodable {
     /// Sends a command (shake, memory, screen or inspect) to the connected app in the foreground and waits
     /// up to three seconds for its acknowledgement (an app relaunched a moment ago needs a little over two to listen). Blocks: do not call from the app's main thread.
     /// Returns the id of the command if some app obeyed.
-    static func send(_ name: String) -> String? {
+    static func send(_ name: String, seconds: Int = 3) -> String? {
         // One sender at a time, across processes: the panel, the monitor, a `simulacro` command and an MCP call share
         // one command file and one acknowledgement, and two at once would lose one of the commands.
         let lock = open(commandPath + ".lock", O_CREAT | O_RDWR | O_NOFOLLOW, 0o600)
@@ -205,7 +205,7 @@ struct ScreenInfo: Decodable {
         }
         let id = String(Int(Date().timeIntervalSince1970 * 1000))
         guard (try? SharedFile.write(Data("\(id) \(name)".utf8), to: commandPath)) != nil else { return nil }
-        for _ in 0..<30 {
+        for _ in 0..<seconds * 10 {
             Thread.sleep(forTimeInterval: 0.1)
             if SharedFile.read(donePath) == Data(id.utf8) { return id }
         }

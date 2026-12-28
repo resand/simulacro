@@ -9,6 +9,7 @@
 #import <sys/stat.h>
 
 static NSString *const kResult = @"/tmp/simulacro-result.json";
+static NSString *const kDone = @"/tmp/simulacro-done"; // as in Inspector.m, for an answer that comes later
 static NSString *const kDefaults = @"/tmp/simulacro-defaults.json";
 
 // Inspector.m
@@ -402,10 +403,11 @@ static NSDictionary *SMCResend(NSDictionary *query) {
     return @{@"ok": @YES, @"detail": @"sent"};
 }
 
+NSDictionary *SMCMemory(void); // Memory.m
 NSDictionary *SMCRecordProbe(NSDictionary *query, UIWindow *window); // Recorder.m
 
 BOOL SMCAgentCommand(NSString *command, NSString *payload, NSString *commandId) {
-    NSDictionary *handlers = @{@"tap": @1, @"type": @2, @"swipe": @3, @"defaults": @4, @"defaults-set": @5, @"request": @6, @"record-touch": @7, @"runtime": @8};
+    NSDictionary *handlers = @{@"tap": @1, @"type": @2, @"swipe": @3, @"defaults": @4, @"defaults-set": @5, @"request": @6, @"record-touch": @7, @"runtime": @8, @"objects": @9};
     NSInteger which = [handlers[command] integerValue];
     if (!which) return NO;
     id parsed = payload.length ? [NSJSONSerialization JSONObjectWithData:[payload dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : @{};
@@ -414,13 +416,23 @@ BOOL SMCAgentCommand(NSString *command, NSString *payload, NSString *commandId) 
     @try {
         if (query) result = which == 1 ? SMCTap(query) : which == 2 ? SMCType(query) : which == 3 ? SMCSwipe(query)
                                      : which == 4 ? SMCDefaultsRead(query, commandId)
-                                     : which == 5 ? SMCDefaultsWrite(query) : which == 6 ? SMCResend(query) : which == 8 ? SMCRuntime()
+                                     : which == 5 ? SMCDefaultsWrite(query) : which == 6 ? SMCResend(query) : which == 8 ? SMCRuntime() : which == 9 ? SMCMemory()
                                      : SMCRecordProbe(query, SMCKeyWindow());
     } @catch (NSException *exception) { // a control that throws on a synthetic action must not take the app down
         result = @{@"ok": @NO, @"error": exception.reason ?: @"The app raised an exception."};
     }
     NSMutableDictionary *answer = [result mutableCopy];
     answer[@"id"] = commandId;
+    // Of a Flutter app, also what Dart has. It answers later, and so does this: with its own acknowledgement.
+    if (which == 9 && SMCFlutterMemory([query[@"why"] isKindOfClass:NSArray.class] ? query[@"why"] : nil, ^(NSDictionary *found) {
+        if (found) {
+            answer[@"dart"] = @YES;
+            for (NSString *key in @[@"stack", @"partial"]) if (found[key]) answer[key] = found[key];
+            for (NSString *list in @[@"objects", @"screens"]) answer[list] = [found[list] arrayByAddingObjectsFromArray:answer[list]];
+        }
+        SMCWriteJSON(answer, kResult);
+        SMCWrite([commandId dataUsingEncoding:NSUTF8StringEncoding], kDone);
+    })) return NO;
     if (![NSJSONSerialization isValidJSONObject:answer]) answer = [@{@"ok": @NO, @"error": @"The answer could not be written as JSON.", @"id": commandId} mutableCopy];
     SMCWriteJSON(answer, kResult);
     return YES;

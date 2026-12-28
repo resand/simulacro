@@ -257,6 +257,10 @@ extension CLI {
 
     /// When the last step that does something began: `expect` in a flow looks at what the app asked for since then.
     nonisolated(unsafe) static var acted: Double?
+    /// The steps that may make the app ask for something.
+    static let acting: Set = ["tap", "type", "swipe", "relaunch", "open", "shake", "resend", "network", "defaults", "rotate", "biometrics"]
+    /// The app of the flow being run, once it is known.
+    nonisolated(unsafe) static var flowApp: String?
 
     /// `expect <part of the URL> [--status 200|4xx] [--method M]`: waits for the answer to a request. In a flow, one that
     /// came after the last step that did something; on its own, one from now on or already in the latest run.
@@ -270,8 +274,11 @@ extension CLI {
         }
         let deadline = Date().addingTimeInterval(call.options["timeout"].flatMap(Double.init) ?? 10)
         var last: [String: Any]?
+        // With two apps connected the latest run may be the other one's: it is the one of the flow, or the one in front.
+        let several = Set(sessions().filter { $0.device.isEmpty && $0.running }.map(\.app)).count > 1
+        let mine = flowApp ?? (several ? ScreenInfo.capture()?.app : nil)
         repeat {
-            if let session = sessions().first(where: { $0.device.isEmpty }),
+            if let session = sessions().first(where: { $0.device.isEmpty && (mine == nil || $0.app == mine) }),
                 let text = try? String(contentsOf: session.url, encoding: .utf8)
             {
                 last = answer(in: text, url: url, method: call.options["method"], since: acted) ?? last

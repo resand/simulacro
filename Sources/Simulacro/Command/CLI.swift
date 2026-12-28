@@ -205,7 +205,7 @@ enum CLI {
             if options["double"] != nil { query["double"] = true }
             let done = remote("tap", query) { "\($0["how"] ?? "")\t\($0["identifier"] ?? "")\t\($0["label"] ?? "")\t\($0["point"] ?? "")" }
             // The app answers when the finger goes down: the next step must not start before it is up.
-            if done == 0 { Thread.sleep(forTimeInterval: query["hold"] as? Double ?? (options["double"] != nil ? 0.3 : 0)) }
+            if done == 0 { Thread.sleep(forTimeInterval: pressing(hold: query["hold"] as? Double, double: options["double"] != nil)) }
             return done
         case "type":
             guard let text = positional.first else { return fail("Usage: simulacro type <text> [--clear]") }
@@ -239,6 +239,7 @@ enum CLI {
             let issues = Audit.issues(screen.elements) + Audit.contrast(screen.elements)
             print(Audit.text(issues))
             return issues.isEmpty ? 0 : 2
+        case "leaks": return leaksCommand(call)
         case "defaults": return defaultsCommand(call)
         case "shake", "memory":
             guard ScreenInfo.send(arguments[0]) != nil else { return fail(ScreenInfo.noAnswerText) }
@@ -270,12 +271,18 @@ enum CLI {
         return 0
     }
 
+    /// How long the finger is at it: two presses have a moment between them.
+    static func pressing(hold: Double?, double: Bool) -> Double {
+        guard let hold else { return double ? 0.3 : 0 }
+        return double ? hold * 2 + 0.2 : hold
+    }
+
     /// A command as typed: its name, its words and its options. An option takes the next word as its value unless it is
     /// one of `flags`.
     struct Call {
         static let flags: Set = [
             "--errors", "--clear", "--map", "--framed", "--replace", "--with-logs", "--restart", "--flow", "--since-mark",
-            "--gone", "--double",
+            "--gone", "--double", "--objects",
         ]
         let arguments: [String]
         var name: String { arguments[0] }

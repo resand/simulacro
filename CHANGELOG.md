@@ -7,6 +7,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+#### Memory
+
+- **Memory tab.** The closed screens that are still in memory, how many objects of each of your classes there are and which grew since the moment you choose, and what the app uses.
+- **What piles up.** The classes there are more and more of since you started comparing, and how many screens are one over another: a list that is never emptied, a closure somebody keeps, screens that are pushed and never popped. In Flutter, also what holds them.
+- **Flutter too.** The objects of your Dart classes, and the closed widgets that are still in memory with what holds each one: a timer, a subscription, a listener, an observer.
+- **Find leaks.** Objects nothing reaches any more, by type and with the property that closes the cycle. No Instruments and no password: about five seconds. Also as a command, `simulacro leaks`.
+
+#### Activity
+
+- **Freezes.** When the app stops answering for over half a second, a row says for how long and in which function, with its file.
+
 #### Simulator
 
 - **Light simulator.** Choose in the panel which services of iOS the simulator starts with (Siri, Health, Home, Apple Watch, iCloud and others) and restart it with only those: less memory for the same app. Its apps and their data stay.
@@ -22,7 +33,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 #### Panel and windows
 
+- **Tabs that fit.** In a narrow monitor only the chosen tab keeps its name; the others show their symbol.
 - **Level with the window.** The panel starts at the top of the simulator window instead of lower down, which leaves more room for its sections.
+
+### Fixed
+
+#### Simulator
+
+- **Permissions that close the app.** iOS ends an app when one of its permissions changes. The panel now opens it again, connected, and says so: it looked like a crash.
 
 ## [0.1.0] - 2026-12-24
 

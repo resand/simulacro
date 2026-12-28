@@ -15,9 +15,9 @@ enum Remote {
         return name + " " + String(decoding: data, as: UTF8.self)
     }
 
-    /// Sends the command and returns the app's answer, or the reason there is none. Blocks up to three seconds.
-    static func request(_ name: String, _ payload: [String: Any] = [:]) -> Result<[String: Any], Failure> {
-        guard let id = ScreenInfo.send(command(name, payload)) else {
+    /// Sends the command and returns the app's answer, or the reason there is none. Blocks up to `seconds`.
+    static func request(_ name: String, _ payload: [String: Any] = [:], seconds: Int = 3) -> Result<[String: Any], Failure> {
+        guard let id = ScreenInfo.send(command(name, payload), seconds: seconds) else {
             return .failure(Failure(message: ScreenInfo.noAnswerText, silent: true))
         }
         guard let data = SharedFile.read(resultPath),

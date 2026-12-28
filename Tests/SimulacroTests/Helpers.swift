@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 
 @testable import Simulacro
 
@@ -21,6 +22,11 @@ func element(_ identifier: String, _ label: String, _ frame: String, _ traits: S
         fields["accessible"] = true
     }
     return try JSONDecoder().decode(ScreenInfo.Element.self, from: JSONSerialization.data(withJSONObject: fields))
+}
+
+/// For the tests that need something this Mac may not have: skipped, and said so, unless every variable is there.
+func needs(_ variables: String..., why: Comment) -> ConditionTrait {
+    .enabled(if: variables.allSatisfy { ProcessInfo.processInfo.environment[$0] != nil }, why)
 }
 
 func mcp(_ message: [String: Any], run: ([String]) -> (Int32, String) = { _ in (0, "") }) -> [String: Any]? {

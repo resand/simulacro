@@ -468,6 +468,10 @@ struct ActivityView: View {
                                     .foregroundStyle(item.failed ? Color.red : Color.primary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 if logged { context(around(item).after) }
+                                if item.kind == "hang" {
+                                    code("activity.froze_code", item.refs)
+                                    Text("activity.froze_help").font(.caption).foregroundStyle(.tertiary)
+                                }
                                 if case let said = Self.detail(item, point: true), !said.isEmpty {
                                     Text(verbatim: said).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                                 }
@@ -601,6 +605,8 @@ struct ActivityView: View {
         case "tap" where item.text.isEmpty: L("activity.tap_digit")
         case "return" where item.text.isEmpty: L("activity.return_any")
         case "screen" where item.text.isEmpty: L("activity.untitled_screen")
+        case "hang" where item.text.isEmpty: String(format: L("activity.froze"), FlowRunBar.duration(item.took))
+        case "hang": String(format: L("activity.froze_in"), FlowRunBar.duration(item.took), item.text)
         case "tap" where Activity.isPoint(item): String(format: L("activity.tap_point"), item.text)
         case "tap", "typing", "return", "crash", "action": String(format: L("activity.did.\(item.what)"), item.text)
         case "mark": String(format: L("activity.mark.title"), item.number) + (item.text.isEmpty ? "" : ": \(item.text)")
@@ -621,7 +627,7 @@ struct ActivityView: View {
         case "touch": .purple
         case "request", "web": .blue
         case "socket": .teal
-        case "action", "mark": .orange
+        case "action", "mark", "hang": .orange
         case "life": .green
         case "crash": .red
         default: .secondary

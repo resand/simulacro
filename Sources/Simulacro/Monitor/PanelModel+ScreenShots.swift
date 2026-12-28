@@ -72,12 +72,18 @@ extension PanelModel {
         return context.makeImage().map { ScreenShot(png: png, thumb: $0) }
     }
 
-    /// Looks for the file of each screen in the timeline, each type once and off the main thread. What is found
+    /// Looks for the file of each screen and each freeze in the timeline, each type once and off the main thread. What is found
     /// lands in `sources`, shared with the Inspector.
     func locateScreens() {
+        locate(
+            activity.flatMap { item in
+                item.kind == "screen" ? Activity.code(item) + Activity.code(item, front: false) : item.kind == "hang" ? item.refs : []
+            })
+    }
+
+    func locate(_ wanted: [CodeRef]) {
         let images = appImages
         guard !images.isEmpty else { return }
-        let wanted = activity.filter { $0.kind == "screen" }.flatMap { Activity.code($0) + Activity.code($0, front: false) }
         let pending = Array(Set(wanted).subtracting(searched))
         guard !pending.isEmpty else { return }
         searched.formUnion(pending)  // at once: this runs again in half a second
