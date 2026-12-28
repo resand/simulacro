@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+#### Settings
+
+- **Changing the language reopens Simulacro.** It kept the choice and stayed in the language it was in until you closed it yourself.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

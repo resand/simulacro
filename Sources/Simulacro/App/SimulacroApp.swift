@@ -141,15 +141,16 @@ struct SimulacroApp: App {
         (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"] as? [String])?.first ?? ""
     }
 
-    /// macOS picks the translations at launch: store the preference and relaunch the app.
-    static func setLanguage(_ code: String) {
-        guard (NSApp.delegate as? AppDelegate)?.model.mayQuit() != false else { return }
+    /// macOS picks the translations at launch: store the preference and relaunch the app. The model is handed over because
+    /// `NSApp.delegate` is SwiftUI's own, not ours: looked for there, nothing reopened and nothing said so (0.3.0 and 0.4.0).
+    static func setLanguage(_ code: String, _ model: PanelModel) {
+        guard model.mayQuit() else { return }
         if code.isEmpty {
             UserDefaults.standard.removeObject(forKey: "AppleLanguages")
         } else {
             UserDefaults.standard.set([code], forKey: "AppleLanguages")
         }
-        (NSApp.delegate as? AppDelegate)?.model.reopen()
+        model.reopen()
     }
 
     /// Our own menu bar icon, the mark of the app icon in one colour: a device and, behind it, its fainter likeness.

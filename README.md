@@ -114,6 +114,8 @@ With the connection code, put it before `super.application(…)` in `AppDelegate
 
 **Freezes**: when the app stops answering for over half a second, a row of Activity says for how long and in which function, with its file. In Dart code, only that it froze.
 
+<p align="center"><img src="docs/images/memory.png" width="900" alt="The Memory tab: three closed screens still in memory with their files, two objects that keep each other alive, and the objects of the app"></p>
+
 **Memory**: what should not be there any more. Do something several times, press **Refresh**, and look at:
 
 - the **closed screens** still in memory, with their file (in Flutter, the closed widgets and what holds each one: a timer, a subscription, a listener);

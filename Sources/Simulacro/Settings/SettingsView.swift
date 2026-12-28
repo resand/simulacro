@@ -95,7 +95,7 @@ struct SettingsView: View {
             }
         }
         Section {
-            Picker("settings.language", selection: Binding(get: { SimulacroApp.language }, set: { SimulacroApp.setLanguage($0) })) {
+            Picker("settings.language", selection: Binding(get: { SimulacroApp.language }, set: { SimulacroApp.setLanguage($0, model) })) {
                 Text("settings.system_default").tag("")
                 Text(verbatim: "Español").tag("es")
                 Text(verbatim: "English").tag("en")
