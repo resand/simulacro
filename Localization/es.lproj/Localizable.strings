@@ -151,7 +151,7 @@
 "panel.text.copy" = "Copiar al portapapeles del simulador";
 "panel.text.typed" = "Escrito: %@";
 "panel.text.copied" = "En el portapapeles del simulador, listo para pegar: %@";
-"panel.text.other_app" = "No se escribió «%@»: hay otra app delante. Vuelve a la elegida y prueba otra vez.";
+"panel.text.other_app" = "No se escribió «%@»: hay otra app delante, o la elegida no contesta. Vuelve a ella y prueba otra vez.";
 "panel.text.missing" = "El llavero no dio el texto de «%@». Escríbelo otra vez en Ajustes ▸ Acciones guardadas.";
 "settings.text.forget_title" = "¿Dejar de guardar «%@» como secreto?";
 "settings.text.forget_message" = "Su texto se borra del llavero, para que nadie pueda leerlo así. Tendrás que escribirlo otra vez.";

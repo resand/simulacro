@@ -19,7 +19,8 @@ extension PanelModel {
                 guard live else { return "" }
                 switch Remote.request("type", ["text": text, "app": app, "secret": action.secret]) {
                 case .success: return nil
-                case .failure(let failure): return failure.message
+                // Connected and silent: it is not the one in front.
+                case .failure(let failure): return failure.silent ? Remote.otherApp : failure.message
                 }
             }
             guard let problem else { return say(String(format: L("panel.text.typed"), action.title), for: 4) }

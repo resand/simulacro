@@ -151,7 +151,7 @@
 "panel.text.copy" = "Copy to the Simulator's Clipboard";
 "panel.text.typed" = "Typed: %@";
 "panel.text.copied" = "In the simulator's clipboard, ready to paste: %@";
-"panel.text.other_app" = "“%@” was not typed: another app is in front. Bring the chosen one back and try again.";
+"panel.text.other_app" = "“%@” was not typed: another app is in front, or the chosen one does not answer. Bring the chosen one back and try again.";
 "panel.text.missing" = "The keychain did not give the text of “%@”. Type it again in Settings ▸ Saved Actions.";
 "settings.text.forget_title" = "Stop keeping “%@” as a secret?";
 "settings.text.forget_message" = "Its text is deleted from the keychain, so that nobody can read it this way. You will have to type it again.";
