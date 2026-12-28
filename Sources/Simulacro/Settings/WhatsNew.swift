@@ -80,7 +80,9 @@ enum Changelog {
 
 /// What changed in each version, in a window of its own: the areas on the left, their changes on the right.
 struct WhatsNewView: View {
-    let releases: [Changelog.Release]
+    let all: [Changelog.Release]
+    /// Just updated: the versions that are new, and only those until all are asked for.
+    @State var fresh: [Changelog.Release] = []
     @State private var kind = ""
     @State private var area: String? = ""
     @State private var search = ""
@@ -101,6 +103,8 @@ struct WhatsNewView: View {
         "Security": ("news.area.security", "lock.shield"), "Under the hood": ("news.area.inside", "hammer"),
     ]
 
+    private var releases: [Changelog.Release] { fresh.isEmpty ? all : fresh }
+
     var body: some View {
         // The areas stay put while searching: only their counts change.
         let matching = Changelog.filter(releases, kind: kind, search: search).flatMap(\.entries)
@@ -110,22 +114,24 @@ struct WhatsNewView: View {
                 Label("news.all", systemImage: "square.grid.2x2").badge(matching.count).tag("")
                 Section("news.areas") {
                     ForEach(Changelog.areas(releases.flatMap(\.entries)), id: \.self) { area in
-                        label(area).badge(matching.count { $0.area == area }).tag(area)
+                        ReleaseChanges.label(area).badge(matching.count { $0.area == area }).tag(area)
                     }
                 }
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
         } detail: {
             List {
+                if !fresh.isEmpty {
+                    LabeledContent {
+                        Button("news.see_all") { fresh = [] }
+                    } label: {
+                        Label(String(format: L("news.updated"), Version.short), systemImage: "checkmark.circle.fill")
+                    }
+                    .padding(.vertical, 4)
+                }
                 ForEach(shown) { release in
                     title(release).listRowSeparator(.hidden)
-                    ForEach(Changelog.areas(release.entries), id: \.self) { area in
-                        Section {
-                            ForEach(release.entries.filter { $0.area == area }) { row($0) }
-                        } header: {
-                            label(area).font(.headline)
-                        }
-                    }
+                    ReleaseChanges(release: release)
                 }
             }
             .overlay { if shown.isEmpty { ContentUnavailableView.search(text: search) } }
@@ -143,16 +149,6 @@ struct WhatsNewView: View {
         .frame(minWidth: 780, minHeight: 400)
     }
 
-    /// An area the table does not know keeps the name it has in the file.
-    private func label(_ area: String) -> some View {
-        let known = Self.areas[area]
-        return Label {
-            Text(verbatim: known.map { L($0.0) } ?? area)
-        } icon: {
-            Image(systemName: known?.1 ?? "circle")
-        }
-    }
-
     private func title(_ release: Changelog.Release) -> some View {
         let coming = release.id == "Unreleased"
         return VStack(alignment: .leading, spacing: 2) {
@@ -161,10 +157,35 @@ struct WhatsNewView: View {
         }
         .padding(.vertical, 6).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
+}
+
+/// The changes of one release, area by area.
+struct ReleaseChanges: View {
+    let release: Changelog.Release
+
+    var body: some View {
+        ForEach(Changelog.areas(release.entries), id: \.self) { area in
+            Section {
+                ForEach(release.entries.filter { $0.area == area }) { row($0) }
+            } header: {
+                Self.label(area).font(.headline)
+            }
+        }
+    }
+
+    /// An area the table does not know keeps the name it has in the file.
+    static func label(_ area: String) -> some View {
+        let known = WhatsNewView.areas[area]
+        return Label {
+            Text(verbatim: known.map { L($0.0) } ?? area)
+        } icon: {
+            Image(systemName: known?.1 ?? "circle")
+        }
+    }
 
     private func row(_ entry: Changelog.Entry) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            if let kind = Self.kinds.first(where: { $0.id == entry.kind }) {
+            if let kind = WhatsNewView.kinds.first(where: { $0.id == entry.kind }) {
                 Image(systemName: kind.icon).foregroundStyle(kind.tint).frame(width: 18)
                     .help(LocalizedStringKey(kind.name)).accessibilityLabel(Text(LocalizedStringKey(kind.name)))
             }

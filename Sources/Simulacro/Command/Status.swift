@@ -217,6 +217,8 @@ enum Setup {
 
 /// Which Simulacro this is. The date tells two builds of the same version apart.
 enum Version {
+    /// "0.2.0".
+    static var short: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?" }
     static var number: String {
         let info = Bundle.main.infoDictionary ?? [:]
         return "\(info["CFBundleShortVersionString"] as? String ?? "?") (\(info["CFBundleVersion"] as? String ?? "?"))"

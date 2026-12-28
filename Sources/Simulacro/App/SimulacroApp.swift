@@ -91,6 +91,7 @@ struct SimulacroApp: App {
             }
             Divider()
             Button("menu.settings", systemImage: "gearshape") { model.showSettings() }
+            Button(model.updater.busy ? "update.menu_busy" : "update.menu", systemImage: "arrow.down.circle") { model.checkForUpdates() }
             Divider()
             Button("menu.quit_simulacro", systemImage: "power") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
@@ -115,7 +116,10 @@ struct SimulacroApp: App {
                     delegate.model.showSettings()
                 }
             }
-            CommandGroup(after: .appInfo) { Button("news.menu") { delegate.model.showNews() } }
+            CommandGroup(after: .appInfo) {
+                Button("update.menu") { delegate.model.checkForUpdates() }
+                Button("news.menu") { delegate.model.showNews() }
+            }
             CommandGroup(replacing: .appSettings) {
                 Button("menu.settings") { delegate.model.showSettings() }.keyboardShortcut(",")
             }
@@ -145,11 +149,7 @@ struct SimulacroApp: App {
         } else {
             UserDefaults.standard.set([code], forKey: "AppleLanguages")
         }
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
-            DispatchQueue.main.async { NSApp.terminate(nil) }
-        }
+        (NSApp.delegate as? AppDelegate)?.model.reopen()
     }
 
     /// Our own menu bar icon, the mark of the app icon in one colour: a device and, behind it, its fainter likeness.
@@ -289,6 +289,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // In the common modes: it goes on while a dialog or a menu is open. Directly, not through a task, which would wait for them.
         let keep = Timer(timeInterval: 2, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.model.keepModes() } }
         RunLoop.main.add(keep, forMode: .common)
+        // The first time this version opens, however it got here: what it brings.
+        let news = Update.news(
+            Changelog.bundled, last: UserDefaults.standard.string(forKey: "version.last"), current: Version.short,
+            firstTime: !UserDefaults.standard.bool(forKey: "welcomed"))
+        UserDefaults.standard.set(Version.short, forKey: "version.last")
+        if !news.isEmpty { model.showNews(news) }
         // The first time, a new icon among many is all there would be to see.
         if !UserDefaults.standard.bool(forKey: "welcomed") {
             UserDefaults.standard.set(true, forKey: "welcomed")

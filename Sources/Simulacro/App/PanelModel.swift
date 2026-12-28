@@ -692,6 +692,10 @@ final class PanelModel {
     var settingsSection = "general"
     var settingsWindow: NSWindow?
     var newsWindow: NSWindow?
+    var updateWindow: NSWindow?
+    let updater = Updater()
+    /// Closing to open again, with what is half done already asked about.
+    @ObservationIgnored var reopening = false
     var shownSettings: NSWindow? { settingsWindow }
 
     /// For apps launched from Xcode: they load the library themselves at startup.

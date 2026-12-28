@@ -21,7 +21,7 @@ If Simulacro is in use, build elsewhere: `APP=<folder>/Simulacro.app NO_OPEN=1 .
 
 ## Do not
 
-- **Expose anything to a network.** No ports, tunnels, Bonjour or telemetry. MCP is stdio only.
+- **Expose anything to a network.** No ports, tunnels, Bonjour or telemetry. MCP is stdio only. The one connection is `Update.swift`, to GitHub, when the person presses Check for Updates: do not add another, start it by itself or offer it to agents.
 - **Touch the person's apps or devices.** Do not relaunch, uninstall or change them, shut down their simulator, or cause a permission or administrator prompt. Test in `TestApp/`; launching it also takes their app from the front, so say so.
 - **Let decrypted bodies leave the monitor.** They are not saved in the session, exported or given to an agent.
 - **Record what is typed in a session**, or read a secure field, not even in a flow (`${PASSWORD}`).
@@ -41,4 +41,4 @@ If Simulacro is in use, build elsewhere: `APP=<folder>/Simulacro.app NO_OPEN=1 .
 
 ## Checking a view
 
-`SIMULACRO_SNAPSHOT=<file.png> SIMULACRO_SNAPSHOT_VIEW=<view> <app>/Contents/MacOS/Simulacro` draws one view to a file and only reads. Views: empty (the panel), `notices`, `device`, `design`, `news`, `settings:<section>`, `monitor:<tab>`. Glass is not drawn. The picture can hold the person's data: delete it. Say what you did not see on a real screen.
+`SIMULACRO_SNAPSHOT=<file.png> SIMULACRO_SNAPSHOT_VIEW=<view> <app>/Contents/MacOS/Simulacro` draws one view to a file and only reads. Views: empty (the panel), `notices`, `device`, `design`, `news`, `update:<step>`, `settings:<section>`, `monitor:<tab>`. Glass is not drawn. The picture can hold the person's data: delete it. Say what you did not see on a real screen.

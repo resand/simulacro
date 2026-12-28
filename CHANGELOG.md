@@ -5,6 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+#### Settings
+
+- **Check for Updates.** In the menu bar menu and in Settings ▸ About: what the latest version on GitHub brings and one button that downloads it, checks its signature, replaces Simulacro in the folder it is in and opens it again. Only when you ask: it is the one time Simulacro uses the internet.
+- **What is new, once.** The first time a new version opens it shows what changed since the one you had.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added
