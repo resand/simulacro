@@ -68,6 +68,20 @@ struct SimulatorTests {
             ])
     }
 
+    @Test func aPointIsTypedInTwoFields() {
+        #expect(Route.fields("19.43, -99.13") == .init(latitude: "19.43", longitude: "-99.13"))
+        #expect(Route.fields("") == .init())
+        #expect(Route.fields("hola") == .init(latitude: "hola"))
+        #expect(Route.fields("1,2 3,4") == nil)  // a route
+        #expect(Route.typed("1", in: \.latitude, of: "") == "1,")
+        #expect(Route.typed("-99.1", in: \.longitude, of: "19.4,-99.") == "19.4,-99.1")
+        #expect(Route.typed("", in: \.longitude, of: ",5") == "")  // both empty: clears
+        // A decimal comma typed keeps the other field as it was; a pasted pair fills both, and a pasted route is one.
+        #expect(Route.typed("19,", in: \.latitude, of: "19,-99.13") == "19.,-99.13")
+        #expect(Route.typed("19.43, -99.13", in: \.longitude, of: "") == "19.43, -99.13")
+        #expect(Route.typed("1,2 3,4", in: \.latitude, of: "") == "1,2 3,4")
+    }
+
     @Test func coordinatesOffTheEarthAreRejected() {
         #expect(Route.arguments("91,0", speed: 1) == nil)
         #expect(Route.arguments("0,181", speed: 1) == nil)

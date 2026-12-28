@@ -521,8 +521,10 @@ struct PanelView: View {
                         field("common.myapp_path", text: $model.url, button: "panel.open", help: "panel.open_the_link_in_the") {
                             model.act("openurl", "booted", model.url)
                         }
-                        field("lat,lon", text: $model.coordinates, button: "panel.set", help: "panel.set_the_location_empty_clears") {
-                            model.setLocation(model.coordinates, speed: speed)
+                        HStack {
+                            PlaceFields(text: $model.coordinates) { model.setLocation(model.coordinates, speed: speed) }
+                            Button("panel.set") { model.setLocation(model.coordinates, speed: speed) }
+                                .help("panel.set_the_location_empty_clears")
                         }
                         place
                         Text("panel.speed").font(.caption).foregroundStyle(.secondary)

@@ -70,7 +70,7 @@ final class PanelModel {
     /// Simulator builds found in DerivedData, newest first.
     var builds: [Hardware.Build] = []
     var textSize = "large"
-    var error = ""
+    var error = "" { didSet { Log.shown(error) } }
     var apps: [SimApp] = []
     var device = ""  // "iPhone 18 Pro · iOS 27.0"
     var app = UserDefaults.standard.string(forKey: "app") ?? "" {
@@ -553,6 +553,7 @@ final class PanelModel {
             } else {
                 // If the file cannot be written the picker would claim a condition that no app is seeing.
                 do { try SharedFile.write(Data(condition.utf8), to: Self.conditionPath) } catch {
+                    Log.failed("The network condition could not be written", error)
                     self.error = error.localizedDescription
                 }
             }
@@ -610,7 +611,11 @@ final class PanelModel {
         let library = libraryInstalled
         DispatchQueue.global(qos: .utility).async {
             let found = Setup.problems(library: library)
-            DispatchQueue.main.async { if self.setupProblems != found { self.setupProblems = found } }
+            DispatchQueue.main.async {
+                guard self.setupProblems != found else { return }
+                self.setupProblems = found
+                for id in found { Log.write("Set-up: \(Setup.words[id] ?? id)") }
+            }
         }
     }
 
@@ -671,6 +676,7 @@ final class PanelModel {
         do {
             try SharedFile.write(file, to: Self.mocksPath)
         } catch {
+            Log.failed("The mocked responses could not be written", error)
             self.error = error.localizedDescription
         }
     }

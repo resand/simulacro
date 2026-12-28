@@ -106,8 +106,8 @@ enum Status {
             }
     }
 
-    /// Everything, looked at now.
-    static func all() -> [Check] {
+    /// Everything, looked at now. `open`: whether the app is; it says so itself when it is the one asking.
+    static func all(open: Bool = appOpen) -> [Check] {
         var checks: [Check] = []
         let list = FlowMap.run("/usr/bin/xcrun", ["simctl", "list", "devices", "booted", "-j"])
         checks.append(simulators(fromList: Data(list.output.utf8)))
@@ -117,7 +117,6 @@ enum Status {
         checks.append(
             library(bundled: Simctl.injectable.flatMap { files.contents(atPath: $0) }, shared: files.contents(atPath: shared.path)))
 
-        let open = appOpen
         checks.append(
             open
                 ? Check(level: "ok", name: "simulacro", detail: "Open")
@@ -175,6 +174,9 @@ enum Status {
                     detail: CommandLink.usable || (try? FileManager.default.destinationOfSymbolicLink(atPath: CommandLink.path)) == nil
                         ? "`simulacro` is not on the PATH for this build: Settings ▸ General ▸ Terminal command."
                         : Setup.words["command_dead"] ?? ""))
+        if files.fileExists(atPath: Log.file.path) {
+            checks.append(Check(level: "ok", name: "log", detail: "~/Library/Logs/Simulacro/simulacro.log"))
+        }
         return checks
     }
 }
@@ -187,7 +189,8 @@ enum Setup {
     static let words = [
         "temporary":
             "Running from a temporary folder (a downloaded app that was never moved): its path changes on every launch. "
-            + "Move Simulacro.app to Applications and open it from there.",
+            + "Move Simulacro.app to Applications, or to an Applications folder in your home if you are not an administrator, "
+            + "and open it from there.",
         "no_xcode": "Xcode's simulator tools were not found (`xcrun simctl`): install Xcode, or choose it with `xcode-select -s`.",
         "library": "The library for connected apps could not be installed in Application Support: apps cannot be connected.",
         "command_dead": "\(CommandLink.path) points to a copy of Simulacro that is no longer there: Settings ▸ General ▸ Terminal command.",
@@ -225,7 +228,10 @@ enum Version {
     }
     /// What to paste in a report. Nothing about the person or their apps.
     static var report: String {
-        "Simulacro \(number), built \(built.map(Simctl.stamp) ?? "?"), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)"
+        // From the file: `operatingSystemVersionString` answers in the language of the app.
+        let system = NSDictionary(contentsOfFile: "/System/Library/CoreServices/SystemVersion.plist")
+        let macOS = "\(system?["ProductVersion"] ?? "?") (\(system?["ProductBuildVersion"] ?? "?"))"
+        return "Simulacro \(number), built \(built.map(Simctl.stamp) ?? "?"), macOS \(macOS)"
     }
     static var built: Date? {
         (try? Bundle.main.executableURL?.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate

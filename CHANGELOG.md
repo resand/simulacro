@@ -5,6 +5,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+#### Settings
+
+- **A log of its own.** What Simulacro did and what failed, in `~/Library/Logs/Simulacro/simulacro.log`: until now a message of the panel was gone once closed. It stays on the Mac, takes 1 MB at most and holds no requests, links, typed texts or logs of your apps. **Settings ▸ About** shows it and copies the details for a report: versions, what `simulacro status` says and the last lines.
+
+### Changed
+
+#### Panel and windows
+
+- **Latitude and longitude, each in its field.** In the panel and in saved locations, which now say what is expected while you type. A pair copied from a map can be pasted in either one and fills both, and a button beside them turns them into one field for the points of a route.
+
+#### Settings
+
+- **What is off says why.** In an app opened from Downloads, Open at Login, the terminal command and the guide for agents were gray without a reason. The warning says too that an Applications folder in your home will do, without an administrator account.
+
 ## [0.4.1] - 2026-12-28
 
 ### Fixed

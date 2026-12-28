@@ -43,6 +43,7 @@ enum CommandLink {
         NSAppleScript(source: "do shell script \"\(escaped)\" with administrator privileges")?.executeAndReturnError(&failure)
         guard let failure else { return nil }
         if failure[NSAppleScript.errorNumber] as? Int == -128 { return nil }  // cancelled by the user
+        Log.write("The terminal command could not be installed: error \(failure[NSAppleScript.errorNumber] as? Int ?? 0)")
         return failure[NSAppleScript.errorMessage] as? String ?? "\(failure)"
     }
 }

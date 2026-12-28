@@ -20,6 +20,9 @@ It is not meant for, and does not work on, physical devices or release builds.
   an answer to an agent; the others are plain text in the preferences. On the way they pass through a file in `/tmp` only
   your user can read, deleted once the app obeys, and one that is copied stays in the simulator's clipboard. Once typed,
   the app has them like any text of yours: keep test accounts there.
+- **Simulacro's own log is made to be shared.** `~/Library/Logs/Simulacro/simulacro.log` holds error codes and fixed sentences:
+  no request, link, path, app identifier or typed text. It is sent nowhere. What **Settings ▸ About** copies for a report
+  adds the output of `simulacro status`, which names the simulator and the connected app.
 - **The `simulacro` command prints the same data.** Anything with terminal access on your Mac, including coding
   agents, can read your app's traffic through it.
 - **The connection code is for debug builds only.** It is guarded by `#if DEBUG && targetEnvironment(simulator)`.

@@ -41,7 +41,7 @@
 "panel.links_location" = "Deep links y ubicación";
 "common.myapp_path" = "miapp://ruta";
 "panel.open_the_link_in_the" = "Abrir el deep link en el simulador";
-"panel.set_the_location_empty_clears" = "Fijar la ubicación. Varios puntos (lat,lon lat,lon …) inician una ruta; vacío la quita";
+"panel.set_the_location_empty_clears" = "Fijar la ubicación o iniciar la ruta. Vacío la quita";
 "panel.camera" = "Cámara";
 "panel.test_image_with_qr" = "Imagen de prueba con QR";
 "common.network" = "Red";
@@ -303,7 +303,13 @@
 "panel.routes_help" = "Rutas que trae el simulador, y detener la que esté en marcha";
 "panel.stop_route" = "Detener y quitar la ubicación";
 "panel.place" = "Ubicación activa: %@";
-"panel.bad_coordinates" = "Escribe cada punto como lat,lon (por ejemplo 19.4326,-99.1332). Varios puntos forman una ruta.";
+"panel.bad_coordinates" = "La latitud va de -90 a 90 y la longitud de -180 a 180 (por ejemplo, 19.4326 y -99.1332). En una ruta, escribe cada punto como lat,lon.";
+"place.latitude" = "Latitud";
+"place.longitude" = "Longitud";
+"place.route" = "Puntos de la ruta";
+"place.several" = "Varios puntos (ruta)";
+"place.one_point" = "Un solo punto";
+"place.hint" = "Latitud de -90 a 90 y longitud de -180 a 180. En una ruta, cada punto como lat,lon.";
 "panel.bad_language" = "Eso no es un código de idioma. Ejemplos: es, es-MX, en-GB.";
 "panel.bad_time_zone" = "Zona horaria desconocida. Ejemplo: America/Mexico_City.";
 "panel.maintenance" = "Mantenimiento";
@@ -1025,7 +1031,9 @@
 "setup.title" = "Necesita tu atención";
 "setup.menu" = "Simulacro necesita atención (%d)…";
 "setup.open_login_items" = "Abrir Ítems de inicio…";
-"setup.temporary" = "Simulacro se está ejecutando desde una carpeta temporal: macOS hace eso con una app descargada que nunca se movió, y la carpeta cambia cada vez que se abre. Mueve Simulacro.app a Aplicaciones con Finder y ábrela desde ahí.";
+"setup.temporary" = "Simulacro se está ejecutando desde una carpeta temporal: macOS hace eso con una app descargada que nunca se movió, y la carpeta cambia cada vez que se abre. Mueve Simulacro.app a Aplicaciones con Finder y ábrela desde ahí. Si no eres administrador, también sirve una carpeta «Applications» en tu carpeta personal.";
+"setup.login_until_moved" = "«Abrir al iniciar sesión» no está disponible hasta que muevas Simulacro fuera de la carpeta donde se descargó.";
+"setup.off_until_moved" = "No está disponible hasta que muevas Simulacro fuera de la carpeta donde se descargó.";
 "setup.no_xcode" = "No se encontraron las herramientas del simulador de Xcode. Instala Xcode, o elígelo en Xcode ▸ Ajustes ▸ Ubicaciones ▸ Command Line Tools.";
 "setup.library" = "No se pudo copiar la librería de las apps conectadas a Application Support: no se pueden conectar apps hasta que se pueda.";
 "setup.command_dead" = "El comando de terminal «simulacro» apunta a una copia de la app que ya no está. Reinstálalo abajo, en Comando de terminal.";
@@ -1052,7 +1060,11 @@
 "about.version" = "Versión";
 "about.built" = "Compilada";
 "about.for_a_report" = "Datos para un informe";
-"about.copy" = "Copiar";
+"about.log" = "Registro de Simulacro";
+"about.show_log" = "Mostrar en Finder";
+"about.copy_diagnosis" = "Copiar";
+"about.copied" = "Copiado";
+"about.log_footer" = "Lo que hizo Simulacro y lo que falló, con 1 MB como máximo y solo en este Mac. No guarda peticiones, enlaces, textos escritos ni logs de tus apps. Los datos para un informe añaden cómo está todo ahora y nombran la app conectada.";
 "about.changes" = "Novedades de cada versión";
 "about.see" = "Ver";
 "about.license" = "Licencia (código abierto, MIT)";

@@ -3,6 +3,8 @@ import SwiftUI
 /// Settings ▸ About: which Simulacro this is, what changed in it and under what terms.
 struct AboutSection: View {
     let model: PanelModel
+    /// "" · "working" · "done": reading how everything is takes a moment.
+    @State private var copying = ""
 
     var body: some View {
         Section {
@@ -24,19 +26,41 @@ struct AboutSection: View {
             if let built = Version.built {
                 LabeledContent("about.built") { Text(built, format: .dateTime.day().month().year().hour().minute()) }
             }
-            LabeledContent(L("about.for_a_report")) {
-                Button("about.copy", systemImage: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(Version.report, forType: .string)
-                }
-                .labelStyle(.iconOnly).help("about.copy")
+        }
+        Section {
+            LabeledContent("about.log") {
+                Button("about.show_log") { NSWorkspace.shared.activateFileViewerSelecting([Log.file]) }
             }
+            LabeledContent("about.for_a_report") {
+                if copying == "working" { ProgressView().controlSize(.small) }
+                Button(
+                    LocalizedStringKey(copying == "done" ? "about.copied" : "about.copy_diagnosis"),
+                    systemImage: copying == "done" ? "checkmark" : "doc.on.doc"
+                ) { copy() }
+                .disabled(copying == "working")
+            }
+        } footer: {
+            Text("about.log_footer")
         }
         Section {
             LabeledContent("about.changes") { Button("about.see") { model.showNews() } }
             document("about.license", "LICENSE")
         } footer: {
             Text("about.local")
+        }
+    }
+
+    /// Which Simulacro this is, how everything is (as `simulacro status` says it) and the end of the log.
+    private func copy() {
+        copying = "working"
+        Task {
+            let checks = await blocking { Status.all(open: true).map(Status.line) }
+            let text = ([Version.report, ""] + checks + ["", Log.tail()]).joined(separator: "\n")
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            copying = "done"
+            try? await Task.sleep(for: .seconds(3))
+            if copying == "done" { copying = "" }
         }
     }
 

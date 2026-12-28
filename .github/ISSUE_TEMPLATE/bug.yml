@@ -39,5 +39,5 @@ body:
     id: status
     attributes:
       label: Output of `simulacro status`
-      description: Optional. It names the connected app; change the name if it is private.
+      description: Optional. Or what Settings > About copies for a report, which adds the end of the log. It names the connected app; change the name if it is private.
       render: text

@@ -104,6 +104,46 @@ struct CommandTests {
         #expect(!CommandLink.temporary("/Users/someone/Downloads/Simulacro.app/Contents/MacOS/Simulacro"))
     }
 
+    /// The log is made to be handed over: what is somebody's must have no way in.
+    @Test func theLogKeepsNothingOfAnybody() {
+        #expect(Log.command("simctl", ["openurl", "booted", "bank://pay?token=abc"]) == "simctl openurl")
+        #expect(Log.command("simctl", ["privacy", "booted", "grant", "photos", "com.client.bank"]) == "simctl privacy grant")
+        let stderr = """
+            An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=2):
+            The file “Ana's passport.pdf” in /Users/ana could not be opened, bank://pay?token=abc
+            Underlying error (domain=com.apple.CoreSimulator.SimError, code=405): com.client.bank
+            Underlying error (domain=com.client.bank.errors, code=7): secret
+            """
+        #expect(Log.codes(in: stderr) == "NSPOSIXErrorDomain 2, com.apple.CoreSimulator.SimError 405")
+        #expect(Log.codes(in: "ERROR: No (com.apple.dt.CoreDeviceError error 1001 (0x3E9))") == "com.apple.dt.CoreDeviceError 1001")
+        #expect(Log.codes(in: "ana@bank.com 1234") == "")
+        #expect(Log.codes(in: "Invalid device: Ana's iPhone") == "Invalid device")
+        #expect(Log.failure("simctl listapps", 148, "No devices are booted.") == "No simulator is booted.")
+        #expect(Log.failure("simctl boot", 148, "Invalid device: X") == "simctl boot: failed with 148 (Invalid device)")
+        #expect(Log.failure("simctl boot", 1, "Ana") == "simctl boot: failed with 1")
+
+        let own = ["a": "No se escribió «%@»: otra app está delante.", "b": "Elige una app", "c": "%@: %@"]
+        let english = ["a": "“%@” was not typed: another app is in front.", "b": "Choose an app", "c": "%@: %@"]
+        #expect(Log.english("Elige una app", own: own, english: english) == "Choose an app")
+        #expect(
+            Log.english("No se escribió «Clave de Ana»: otra app está delante.", own: own, english: english)
+                == "“…” was not typed: another app is in front.")
+        // Not a sentence of ours, even if a format without words of its own would take it.
+        #expect(Log.english("token: abc", own: own, english: english) == nil)
+    }
+
+    @Test func theLogStaysSmall() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("a/simulacro.log")
+        for number in 1...100 { Log.append("line \(number)\n", to: file, most: 300) }
+        let text = try String(contentsOf: file, encoding: .utf8)
+        #expect(text.utf8.count <= 300)
+        #expect(text.hasPrefix("line "))  // cut between lines, not through one
+        #expect(Log.tail(2, of: file) == "line 99\nline 100")
+        #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o600)
+    }
+
     @Test func setupProblemsAreFoundWhenTheAppOpens() {
         let good = "/Applications/Simulacro.app/Contents/MacOS/Simulacro"
         // The usual: nothing to say. No link at all, or a login item that is simply off, is not a problem.
