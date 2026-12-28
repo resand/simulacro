@@ -31,6 +31,22 @@ enum Route {
         }
     }
 
+    /// Where the simulator is left by these `simctl` arguments: a point, the points of a route or the name of one of its
+    /// own. Empty when they clear it, nil when they are not about the location.
+    static func place(after arguments: [String]) -> String? {
+        guard arguments.count > 2, arguments[0] == "location" else { return nil }
+        switch arguments[2] {
+        case "clear": return ""
+        case "set", "run", "start": return arguments.dropFirst(3).filter { !$0.hasPrefix("--") }.joined(separator: " ")
+        default: return nil
+        }
+    }
+
+    /// Whether a saved location is that place, however its points were typed.
+    static func isPlace(_ saved: String, _ place: String) -> Bool {
+        !place.isEmpty && points(saved)?.joined(separator: " ") == place
+    }
+
     /// Names from the table `simctl location booted list` prints (name, two or more spaces, description).
     static func scenarios(from list: String) -> [String] {
         guard let rule = list.range(of: #"(?m)^=+$"#, options: .regularExpression) else { return [] }

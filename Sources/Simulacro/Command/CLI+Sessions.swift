@@ -255,6 +255,59 @@ extension CLI {
         return options["last"].flatMap(Int.init).map { Array(result.suffix($0)) } ?? result
     }
 
+    /// When the last step that does something began: `expect` in a flow looks at what the app asked for since then.
+    nonisolated(unsafe) static var acted: Double?
+
+    /// `expect <part of the URL> [--status 200|4xx] [--method M]`: waits for the answer to a request. In a flow, one that
+    /// came after the last step that did something; on its own, one from now on or already in the latest run.
+    static func expectCommand(_ call: Call) -> Int32 {
+        guard let url = call.positional.first, call.positional.count == 1 else {
+            return fail("Usage: simulacro expect <part of the URL> [--status 200|2xx] [--method M] [--timeout s]")
+        }
+        let status = call.options["status"]?.lowercased()
+        if let status, status.wholeMatch(of: /[1-5]([0-9][0-9]|xx)/) == nil {
+            return fail("--status takes a code, such as 200, or a family, such as 2xx.")
+        }
+        let deadline = Date().addingTimeInterval(call.options["timeout"].flatMap(Double.init) ?? 10)
+        var last: [String: Any]?
+        repeat {
+            if let session = sessions().first(where: { $0.device.isEmpty }),
+                let text = try? String(contentsOf: session.url, encoding: .utf8)
+            {
+                last = answer(in: text, url: url, method: call.options["method"], since: acted) ?? last
+                if let last, meets(last, status: status) {
+                    // Without its query: this ends up in a report or in an agent's context.
+                    var item = last
+                    item["url"] = (last["url"] as? String)?.split(separator: "?").first.map(String.init)
+                    print(line(item))
+                    return 0
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.3)
+        } while Date() < deadline
+        // Never the text it looked for: in a flow it may carry a variable already filled in, and the step says which it was.
+        guard let last else { return fail("Timed out: no such request was answered\(acted == nil ? "" : " after the last step").") }
+        if let error = last["error"] as? String, !error.isEmpty { return fail("The request got no answer.") }
+        return fail("The request answered \(last["status"] as? Int ?? 0), not \(status ?? "a success").")
+    }
+
+    /// The latest request of a session whose URL contains that text and that started after `since`: one already on its way
+    /// when the step came is not that step's doing.
+    // ponytail: reads the whole session each time; keep the offset if a very long one makes this slow.
+    static func answer(in text: String, url: String, method: String?, since: Double?) -> [String: Any]? {
+        select(from: text, ["filter": url], key: "url").last { _, item in
+            (since.map { (item["time"] as? Double ?? 0) - Double(item["ms"] as? Int ?? 0) / 1000 >= $0 - 0.01 } ?? true)
+                && (method.map { ($0.caseInsensitiveCompare(item["method"] as? String ?? "")) == .orderedSame } ?? true)
+        }?.1
+    }
+
+    /// Whether an answer is the one expected; with no status given, any that is not an error.
+    static func meets(_ item: [String: Any], status wanted: String?) -> Bool {
+        guard (item["error"] as? String ?? "").isEmpty, let status = item["status"] as? Int, status > 0 else { return false }
+        guard let wanted else { return status < 400 }
+        return wanted.hasSuffix("xx") ? "\(status / 100)xx" == wanted : "\(status)" == wanted
+    }
+
     static func source(_ console: [String: Any]) -> String {
         if !(console["page"] as? String ?? "").isEmpty { return "web" }
         return (console["origin"] as? String ?? "").hasPrefix("com.apple.") ? "system" : "app"

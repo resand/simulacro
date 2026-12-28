@@ -5,6 +5,25 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+#### Simulator
+
+- **Light simulator.** Choose in the panel which services of iOS the simulator starts with (Siri, Health, Home, Apple Watch, iCloud and others) and restart it with only those: less memory for the same app. Its apps and their data stay.
+- **The location in use, in sight.** A saved location is ticked while the simulator is there, with its name and a ✕ to take it off.
+
+#### Flows
+
+- **Checks on the network.** `expect /login --status 200` in a flow fails it if the request behind the last step did not answer that: a screen can look right with the server failing behind it. Also as a command, `simulacro expect`.
+- **Check that something is gone.** `wait login.error --gone` waits until an element is no longer on screen.
+- **Long press and double tap.** `tap <element> --hold 1` and `tap <element> --double`, with a real touch. A recording notes them too.
+
+### Changed
+
+#### Panel and windows
+
+- **Level with the window.** The panel starts at the top of the simulator window instead of lower down, which leaves more room for its sections.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

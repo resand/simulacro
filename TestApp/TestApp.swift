@@ -84,6 +84,7 @@ struct ContentView: View {
                     TextField("Type here", text: $typed).accessibilityIdentifier("testapp.field")
                     SecureField("Secret", text: $secret).accessibilityIdentifier("testapp.secret")
                     Toggle("Flag", isOn: $flag).accessibilityIdentifier("testapp.flag")
+                    HoldAndDouble()
                     Image(systemName: "star").onTapGesture {
                         taps += 100
                         noteGesture("star")
@@ -1050,5 +1051,19 @@ enum Exchange: String, CaseIterable {
             let top = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
             connection.send(content: Data(top.utf8) + body, completion: .contentProcessed { _ in connection.cancel() })
         }
+    }
+}
+
+/// Two things only a finger can do: a long press and a double tap. The label says how many of each arrived.
+struct HoldAndDouble: View {
+    @State private var held = 0
+    @State private var doubled = 0
+    var body: some View {
+        Text("Held \(held), doubled \(doubled)")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)  // the whole row, not just the letters
+            .accessibilityIdentifier("testapp.hold")
+            .onTapGesture(count: 2) { doubled += 1 }
+            .onLongPressGesture(minimumDuration: 0.8) { held += 1 }
     }
 }

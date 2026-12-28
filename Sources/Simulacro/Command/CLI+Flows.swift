@@ -317,6 +317,8 @@ extension CLI {
                     details[shot.image] = .init(at: Date().timeIntervalSince1970, elements: screen?.elements ?? [])
                 }
             }
+            // What only looks does not move the mark: two `expect` in a row are about the same tap.
+            if !["wait", "expect", "flow"].contains(command) { Self.acted = Date().timeIntervalSince1970 }
             if !reached || run(command == "flow" ? filled + passed(values) : filled) != 0 {
                 let shot = FileManager.default.temporaryDirectory.appendingPathComponent("simulacro-flow-line-\(step.line).png")
                 let saved = tool("simctl", ["io", "booted", "screenshot", shot.path], quiet: true) == 0

@@ -75,7 +75,7 @@ enum Flow {
             if command == "mcp" || command.hasPrefix("-") { return "Line \(step.line): not a step: \(step.text)" }
             if agent, !FlowMap.usual.contains(command) {
                 return
-                    "Line \(step.line): an agent can save only tap, type, swipe, wait and relaunch steps; `\(command)` is for the person to add."
+                    "Line \(step.line): an agent can save only tap, type, swipe, wait, expect and relaunch steps; `\(command)` is for the person to add."
             }
         }
         return nil
@@ -193,7 +193,7 @@ enum Flow {
     struct Recorded: Decodable, Equatable {
         var `do`: String
         var id: String?, label: String?, index: Int?, x: Double?, y: Double?
-        var direction: String?, text: String?, secret: Bool?
+        var direction: String?, text: String?, secret: Bool?, hold: Double?, double: Bool?
     }
 
     /// Ends any recording and removes what it noted: the steps carry what was typed.
@@ -238,14 +238,16 @@ enum Flow {
             let point = "\(Int(step.x ?? 0)) \(Int(step.y ?? 0))"
             switch step.do {
             case "tap":
-                let which = (step.index ?? 0) > 0 ? " --index \(step.index ?? 0)" : ""
+                let which =
+                    ((step.index ?? 0) > 0 ? " --index \(step.index ?? 0)" : "") + (step.hold.map { " --hold \($0)" } ?? "")
+                    + (step.double == true ? " --double" : "")
                 if let id = step.id, !id.isEmpty {
                     lines.append("tap \(quoted(id))\(which)")
                 } else if let label = step.label, !label.isEmpty {
                     lines.append("tap --label \(quoted(label))\(which)")
                 } else {
                     lines.append("# By position: nothing there has an identifier or a label. Breaks if the layout changes.")
-                    lines.append("tap \(point)")
+                    lines.append("tap \(point)\(which)")
                 }
             case "swipe":
                 lines.append("swipe \(step.direction ?? "up") \(point)")

@@ -69,6 +69,8 @@ struct PanelView: View {
     @State private var settingsHeight: CGFloat = 300
     @State private var noticesHeight: CGFloat = 0
     /// Which group of settings shows: `simulator`, `connected` or `app`. One at a time, so the panel stays short.
+    /// Around the cards, inside the window: whoever places the panel takes it off to line the glass up.
+    static let margin: CGFloat = 6
     @AppStorage("panel.tab") private var tab = "simulator"
     @Namespace private var tabSpace
     @State private var dropping = false
@@ -76,6 +78,8 @@ struct PanelView: View {
     /// `SIMULACRO_SNAPSHOT_VIEW=device` draws that layout with no device plugged in.
     private var physical: Bool { !model.target.isEmpty || Snapshot.view == "device" }
     /// The tab that shows. "Connected" needs the injected library, which never loads on a device.
+    /// The simulator is running without some of its services, as it answers itself.
+    private var light: Bool { !physical && model.servicesCheck.map { $0.off > 0 && $0.running == 0 } ?? false }
     private var shown: String { physical && tab == "connected" ? "simulator" : tab }
     @AppStorage("location.speed") private var speed = 1.4
     @AppStorage("launch.language") private var language = ""
@@ -124,8 +128,8 @@ struct PanelView: View {
             .buttonBorderShape(.capsule)
             .textFieldStyle(.roundedBorder)
             .frame(width: 280)
-            .padding(6)
-            // Device Hub takes no drops: they are dropped here instead, and `Drop` decides by type.
+            .padding(Self.margin)  // room for the glow of the glass edge
+            // `Drop` decides by type, which Device Hub does not.
             .dropDestination(for: URL.self) { urls, _ in
                 model.holdPanel = Date().addingTimeInterval(6)
                 model.add(urls.map { $0.isFileURL ? $0.path : $0.absoluteString })
@@ -139,7 +143,7 @@ struct PanelView: View {
                         .allowsHitTesting(false)
                 }
             }
-        }  // room for the glow of the glass edge
+        }
     }
 
     /// The three groups of settings, named by what they act on. One glass capsule; inside it the chosen one is a
@@ -249,6 +253,7 @@ struct PanelView: View {
                         if let badge = selected?.kind.badge {
                             Text(verbatim: badge).font(.caption2).foregroundStyle(.secondary).help("panel.flutter_help")
                         }
+                        if light { Text("panel.services").font(.caption2).foregroundStyle(.secondary) }
                     }
                 }
                 .contentShape(Rectangle())
@@ -366,6 +371,21 @@ struct PanelView: View {
 
     // MARK: Settings
 
+    /// Where the simulator is, by its saved name if it has one, and the way to take it off.
+    @ViewBuilder private var place: some View {
+        if !physical, !model.place.isEmpty {
+            let saved = model.actions.first { $0.kind == "location" && !$0.name.isEmpty && Route.isPlace($0.value, model.place) }
+            HStack(spacing: 6) {
+                Image(systemName: "location.fill").foregroundStyle(.green).accessibilityHidden(true)
+                Text(verbatim: String(format: L("panel.place"), saved?.name ?? model.place)).lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 0)
+                Button("panel.stop_route", systemImage: "xmark.circle.fill") { model.act("location", "booted", "clear") }
+                    .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary).help("panel.stop_route")
+            }
+            .font(.caption)
+        }
+    }
+
     private var settings: some View {
         let actions = model.actions.filter { !$0.value.isEmpty }
         return VStack(spacing: 10) {
@@ -379,6 +399,7 @@ struct PanelView: View {
                 card {
                     group("common.saved_actions")
                     ForEach(actions) { action in
+                        let active = action.kind == "location" && !physical && Route.isPlace(action.value, model.place)
                         Button {
                             model.run(action)
                         } label: {
@@ -386,12 +407,15 @@ struct PanelView: View {
                             Label {
                                 Text(verbatim: action.name.isEmpty ? action.value : action.name).lineLimit(1)
                             } icon: {
-                                Image(systemName: action.symbol)
+                                Image(systemName: active ? "checkmark.circle.fill" : action.symbol).foregroundStyle(
+                                    active ? .green : .primary)
                             }
                             .frame(maxWidth: .infinity)
                         }
                         .help(Text(verbatim: action.value))
+                        .accessibilityAddTraits(active ? .isSelected : [])
                     }
+                    if actions.contains(where: { $0.kind == "location" }) { place }
                 }
             }
             if shown == "simulator" {
@@ -492,6 +516,8 @@ struct PanelView: View {
                         field("lat,lon", text: $model.coordinates, button: "panel.set", help: "panel.set_the_location_empty_clears") {
                             model.setLocation(model.coordinates, speed: speed)
                         }
+                        place
+                        Text("panel.speed").font(.caption).foregroundStyle(.secondary)
                         HStack {
                             Picker("panel.speed", selection: $speed) {
                                 ForEach(Route.speeds, id: \.id) { Text(LocalizedStringKey($0.key)).tag($0.metersPerSecond) }
@@ -512,6 +538,43 @@ struct PanelView: View {
                     wide("panel.compare_design", "square.on.square.dashed") { model.showDesign() }
                         .help("panel.compare_design_help")
                     if !physical {
+                        Block("panel.services", "leaf", open: false) {
+                            Text("panel.services_about").font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let check = model.servicesCheck, check.off > 0 {
+                                Label {
+                                    Text(
+                                        verbatim: check.running == 0
+                                            ? String(format: L("panel.services_on"), check.off)
+                                            : String(format: L("panel.services_pending"), check.running))
+                                } icon: {
+                                    Image(systemName: check.running == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                        .foregroundStyle(check.running == 0 ? .green : .orange)
+                                }
+                                .font(.caption).fixedSize(horizontal: false, vertical: true)
+                            }
+                            let off = model.servicesDraft ?? model.servicesOff
+                            ForEach(Services.groups) { group in
+                                Toggle(
+                                    isOn: Binding(
+                                        get: { !off.contains(group.id) },
+                                        set: { model.servicesDraft = $0 ? off.subtracting([group.id]) : off.union([group.id]) })
+                                ) {
+                                    Label {
+                                        Text(verbatim: L("panel.services.\(group.id)"))
+                                    } icon: {
+                                        Image(systemName: group.icon).frame(width: 18)  // the names line up
+                                    }
+                                }
+                            }
+                            HStack {
+                                wide("panel.services_light", "leaf") { model.servicesDraft = Services.recommended }
+                                    .help("panel.services_light_help")
+                                wide("panel.services_all", "checkmark.circle") { model.servicesDraft = [] }
+                            }
+                            wide("panel.services_apply", "arrow.triangle.2.circlepath") { model.applyServices(off: off) }
+                                .disabled(off == model.servicesOff || !model.busy.isEmpty)
+                        }
                         Block("panel.maintenance", "wrench.and.screwdriver", open: false) {
                             wide("panel.reset_keychain", "key.slash") { model.resetKeychain() }
                                 .help("panel.reset_keychain_help")

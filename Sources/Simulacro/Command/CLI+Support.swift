@@ -32,6 +32,26 @@ extension CLI {
         return nil
     }
 
+    /// Reads the screen until no element with that identifier or label is on it: `false` if it stayed, `nil` if the app
+    /// never answered. Two readings in a row: between two screens there is a moment with nothing on either.
+    static func gone(identifier: String?, label: String?, timeout: String?) -> Bool? {
+        let deadline = Date().addingTimeInterval(timeout.flatMap(Double.init) ?? 10)
+        var answered = false
+        var missing = 0
+        repeat {
+            if let screen = ScreenInfo.capture() {
+                answered = true
+                let there = screen.elements.contains {
+                    label.map($0.label.caseInsensitiveCompare) == .orderedSame || (identifier != nil && $0.identifier == identifier)
+                }
+                missing = there ? 0 : missing + 1
+                if missing == 2 { return true }
+            }
+            Thread.sleep(forTimeInterval: 0.3)
+        } while Date() < deadline
+        return answered ? false : nil
+    }
+
     /// Starts the app again with the library injected and waits until it answers, so the next step can act at once.
     static func relaunch(_ app: String, timeout: Double) -> Int32 {
         guard let library = Simctl.injectable else { return fail("The injected library is missing next to the app.") }

@@ -1,7 +1,8 @@
 import AppKit
 
 /// What to do with a file or link handed to the simulator: dropped on the panel, or given to `simulacro add`.
-/// Device Hub no longer takes drops, and each of these is one `simctl` call, except a document (`place`).
+/// Device Hub takes drops again since Xcode 27.3, but sends to Files all that is not an app or a link; here a photo goes to
+/// Photos, a certificate is trusted and a push is sent. Each is one `simctl` call, except a document (`place`).
 enum Drop {
     enum Kind: Equatable { case certificate, media, app, push, link, document }
 

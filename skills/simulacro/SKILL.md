@@ -37,17 +37,18 @@ When asked to walk a flow and document its screens (name, description, screensho
    and its code, accessibility). `simulacro flow export <name>` packs flow, screenshots and that data as a zip.
 
 `simulacro flow show <name>` prints a saved flow; `flow save … --replace` overwrites one. Through MCP a flow may only
-hold `tap`, `type`, `swipe`, `wait` and `relaunch` steps, and is a name in the flows folder, never a path.
+hold `tap`, `type`, `swipe`, `wait`, `expect` and `relaunch` steps, and is a name in the flows folder, never a path.
 
 ## Commands
 
 | Command | Gives |
 |---|---|
 | `screen` | What is on screen |
-| `tap <id>` · `tap --label <text>` · `tap <x> <y>` | Activates the element; prints how (`control`, `accessibility`, `switch`, `focus`) |
+| `tap <id>` · `tap --label <text>` · `tap <x> <y>` | Activates the element; prints how (`control`, `accessibility`, `switch`, `focus`, `touch`). `--hold <s>` is a long press, `--double` a double tap |
 | `type <text> [--clear]` | Types into the focused field; `\n` presses return. Tap the field first |
 | `swipe up\|down\|left\|right [x y]` | Scrolls; prints `moved` or `already at the end` |
-| `wait <id>` · `wait --label <text>` | Blocks until the element exists |
+| `wait <id>` · `wait --label <text>` | Blocks until the element exists; `--gone`, until it does not |
+| `expect <part of the URL> [--status 200\|2xx] [--method M]` | Waits for the answer to a request and fails if it is not that one. In a flow, a request made since the last step that acted: put it after the tap that causes it |
 | `inspect <x> <y>` | View, controller, actions and the source file and line (debug builds) |
 | `audit` | Accessibility issues of the screen; exit code 2 when there are any |
 | `requests [--errors] [--filter text] [--last n]` · `request <n>` | Network requests; one in full as JSON |
@@ -88,8 +89,8 @@ hold `tap`, `type`, `swipe`, `wait` and `relaunch` steps, and is a name in the f
 ## Limits to plan around
 
 - Lazy lists only expose what is on screen: `swipe` and read `screen` again to find more.
-- `tap` activates controls and accessibility elements. A view with only a custom gesture answers
-  "nothing a tap can activate": use the app's own navigation, or a deep link with `open`.
+- `tap` activates controls and accessibility elements. A view with only a custom gesture
+  gets a real touch at its centre (`touch`).
 - Before navigating step by step, run `simulacro flow`: a saved flow may already lead to the screen you need. When you have found the way to a screen that will be needed again, write the steps to a `.flow` file (same commands, one per line; `${NAME}` for anything secret).
 - A root certificate added with `add` stays until the keychain is reset, which signs the apps out: ask before adding one.
 - Options go after the command: `simulacro screen --session 2`, never `simulacro --session 2 screen`.

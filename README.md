@@ -82,6 +82,9 @@ Simulacro tells which one an app is by itself (the panel says **Flutter** under 
 | | Native | Flutter on iOS |
 |---|---|---|
 | Captures, appearance, links, location, permissions, push, files | Yes | Yes |
+| Text size, dark mode, colour filter | Yes | Yes |
+| Increase contrast, reduce motion | Yes | Flutter passes them on; they show only if the app uses them (`highContrastTheme`, `MediaQuery`) |
+| Reduce transparency, button borders | Yes | Only in its native views |
 | Requests: status, times, headers, bodies, findings, HAR, send again | `URLSession` | Dart's `HttpClient` (`http`, `dio`…) and what its native plugins send |
 | Simulated network: offline, slow, flaky | Yes | Yes, when relaunched with the bolt |
 | **Mocked responses** | Yes | **No**, only for its native plugins |
@@ -170,10 +173,11 @@ simulacro help
 | `db [file] [table]` | The SQLite databases in the app's data folder, read-only: the files, the tables of one, or the first 200 rows of a table. `db <file> --sql "<query>"` answers a query; it cannot write |
 | `findings` | Per endpoint: what fails, repeats within five seconds, is slow or is called most. No query, headers or bodies |
 | `endpoints` | The endpoints of a session as JSON: shape only |
-| `tap <id>`, `tap --label <text>`, `tap <x> <y>` | Activates an element as a tap would |
+| `tap <id>`, `tap --label <text>`, `tap <x> <y>` | Activates an element as a tap would; `--hold <seconds>` is a long press and `--double` a double tap, both with a real touch |
 | `type <text> [--clear]` | Types into the focused field; `\n` presses return |
 | `swipe up\|down\|left\|right [x y]` | Scrolls |
-| `wait <id>` / `wait --label <text>` | Waits until an element is on screen |
+| `wait <id>` / `wait --label <text>` | Waits until an element is on screen, or with `--gone` until it is not |
+| `expect <part of the URL> [--status 200\|2xx] [--method M]` | Waits for the answer to a request and fails if it is not that one (any that is not an error, if no status is given). In a flow it looks at what the app asked since the last tap, typing or swipe |
 | `audit` | Accessibility check of the screen: missing labels, small touch targets, repeated names |
 | `defaults`, `defaults set <key> <type> <value>`, `defaults remove <key>` | The connected app's user defaults, live |
 | `explain <code>` | What an error code means |
@@ -189,7 +193,7 @@ For coding agents there is a ready-made skill, [`skills/simulacro/SKILL.md`](ski
 
 ## Dropping files on the panel
 
-Device Hub takes no drops, so the panel does. Drag onto it, from Finder or a browser:
+The panel takes drops and decides by type (Device Hub, since Xcode 27.3, sends to Files whatever is not an app or a link). Drag onto it, from Finder or a browser:
 
 | What | What happens |
 |---|---|
@@ -215,9 +219,12 @@ tap login.password
 type "${PASSWORD}" --clear
 tap login.continue
 wait orders.detail
+wait login.error --gone
+expect /login --status 200
 ```
 
 - **Record it:** Monitor ▸ Flows ▸ **Record**, use the app, **Stop**. Each tap is noted by the identifier of what you tapped, or its label; each scroll by its direction; each text entry by its final value. A password field is never read: `${PASSWORD}` is left in its place. A last `wait` line checks the screen you ended on. Then read it over and fix what you like: it is plain text.
+- **Check more than the screen:** `wait … --gone` fails if something is still there, and `expect` if the request behind a step did not answer as it should: a sign-in can look fine on screen with the server failing behind it. Both wait up to `--timeout` (10 s), so a first 401 that is retried and ends in 200 passes.
 - **Start from a known place:** a flow begins wherever the app is. `relaunch <bundle id>` as its first line starts the app again, connected, and waits for it.
 - **Run it:** the **Run** button, or `simulacro flow <name>`. Each `tap` waits for its element to be on screen and still (up to `--timeout`, 10 s), so a slow screen does not break it. If the flow scrolled before and the element is not there, it scrolls on the same way until it shows: a recorded scroll is "about a page", not a distance. It stops at the first step that fails, says which line and leaves a screenshot of that moment.
 - **Values:** `${NAME}` is filled from `--set NAME=value` or the variable `SIMULACRO_VAR_NAME` of the environment (never from another one) and asked for in the window; it is never saved.
@@ -227,7 +234,7 @@ wait orders.detail
 - **Share it:** **Export** writes one zip with the flow, its screenshots and those notes; **Import** brings one in (a zip, or a bare `.flow`). Nothing is uploaded: it is a file you hand over yourself. The screenshots show whatever was on screen, real data included; of each request only method, host, path, status and time travel (no headers or bodies), and log lines travel as written. An imported flow is never run on import, and Simulacro lists the lines that do more than tap, type, swipe and wait so you can read them first.
 - **Where:** `~/Library/Application Support/Simulacro/Flows/<name>.flow`. A path works too (`simulacro flow flows/login.flow`), so flows can live in your app's repository. A line `flow login` runs another flow first.
 - **Name a screen:** a comment line `# screen: Sign in` above a step names the screen that step is done on; a plain `#` comment is the step's note. Both show on the board (the name is also editable in the details column) and travel with the flow.
-- **From a terminal or an agent:** `simulacro flow save <name> "<line>"…` writes a flow (checked whole first; `--replace` to overwrite), `flow show <name>` prints it, `flow report <name>` gives it step by step (screen, note, services called, what was tapped and its code, accessibility) and `flow export <name> [file]` packs it with its screenshots (no logs unless `--with-logs`). Through MCP an agent can only save `tap`, `type`, `swipe`, `wait` and `relaunch` steps, under a plain name.
+- **From a terminal or an agent:** `simulacro flow save <name> "<line>"…` writes a flow (checked whole first; `--replace` to overwrite), `flow show <name>` prints it, `flow report <name>` gives it step by step (screen, note, services called, what was tapped and its code, accessibility) and `flow export <name> [file]` packs it with its screenshots (no logs unless `--with-logs`). Through MCP an agent can only save `tap`, `type`, `swipe`, `wait`, `expect` and `relaunch` steps, under a plain name.
 - **Starting point:** a flow begins wherever the app is. If the first element it looks for is not there, the run says the app is on another screen and the window offers **Relaunch and run** (`--restart` from a terminal), which begins from the app's first screen. A flow that should always start clean can have `relaunch` as its first line.
 - **Pause and step:** while a flow runs in the window, **Pause** holds it once the step in hand is done; **Continue** goes on and **Next step** runs one more. The arrow next to Run starts it step by step, or runs up to a chosen step and holds there. There is no going back: a step is a real action on the app.
 - **Variants:** `simulacro flow <name> --variants light,dark,xl` runs the flow once per look (light, dark, or a text size: `xs`…`xxxl`, `ax1`…`ax5`), relaunching the app before each, and saves `<name>-<variant>.png` of where each run ends in the captures folder. The simulator is left as it was found.
@@ -275,6 +282,7 @@ In SwiftUI, actions are unnamed closures and there is no class per control: you 
 - **Tools (Settings):** what an error code means; the size of DerivedData per project and of the SwiftUI previews cache, with a button that moves them to the Trash.
 - **Builds (Settings):** how long Xcode builds took per project, read from its build logs.
 - **Accessibility and device (panel ▸ Simulator):** reduce motion, reduce transparency, button borders and a colour filter (greyscale and the three kinds of colour blindness) for the whole simulator; rotate it; enrol Face ID / Touch ID and answer its prompt with a match or a failure; restart or shut it down.
+- **Light simulator (panel ▸ Simulator):** choose which services of iOS the simulator starts with: Siri, Health, Home, Apple Watch, Game Center, Screen Time, iCloud and others. Fewer of them take less memory. **Light** turns off all but iCloud; **Apply and restart** restarts the simulator, which keeps its apps and remembers the choice. An app that uses HealthKit, for one, needs Health on. Tried on iOS 27.0.
 - **Recordings:** the frame, background and proportion chosen for screenshots apply to videos too. The "saved" row of the panel can be dragged into another app, and **Trim** opens the system's trimming bar for a video.
 - **Edit & Resend (monitor):** change a request's method, URL, headers or body and have the connected app send it again. WebSocket messages of the app show in the Logs tab with origin `websocket <url>`.
 - **Monitor keys:** ⌘1 to ⌘7 choose a tab; ⌘0 folds the list on the left (Network, Flows) and ⌥⌘0 the details on the right (Activity, Flows).
@@ -294,7 +302,7 @@ In SwiftUI, actions are unnamed closures and there is no class per control: you 
 - **Frames:** a generic frame, not a picture of a particular phone. A framed video with no background has black around it.
 - **Accessibility check:** contrast is read from the pixels of a screenshot, so text over a photo or gradient can read wrong, and weak text next to strong text in one element is missed. VoiceOver cannot be turned on from outside the simulator.
 - **Accessibility, rotation and biometrics** are simulator-only for now.
-- **Flows:** read the `${PASSWORD}` lines of a flow you recorded: text that arrives whole right after a password (pasted, autofilled) is taken for that password being shown, and would be typed as such. Only apps connected to Simulacro. System alerts (permissions, "Open in…?") are not part of the app: they cannot be recorded or answered, and while one is up the app does not obey. UIKit, SwiftUI and mixed apps all work: a control is activated directly, and what only listens to a gesture (a tap recognizer, `onTapGesture`, a cell) gets a real touch at the centre of the element. Long presses, double taps and drags that are not scrolling are not replayed.
+- **Flows:** read the `${PASSWORD}` lines of a flow you recorded: text that arrives whole right after a password (pasted, autofilled) is taken for that password being shown, and would be typed as such. Only apps connected to Simulacro. System alerts (permissions, "Open in…?") are not part of the app: they cannot be recorded or answered, and while one is up the app does not obey. UIKit, SwiftUI and mixed apps all work: a control is activated directly, and what only listens to a gesture (a tap recognizer, `onTapGesture`, a cell) gets a real touch at the centre of the element. Drags that are not scrolling are not replayed.
 - **Physical devices:** no activity, network, inspection, flows, camera, permissions or push. Logs come only from an app relaunched here, without their level, and web views' consoles are not among them. Their data is a copy, read-only, up to 500 MB, without app groups.
 
 ## Development

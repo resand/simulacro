@@ -581,7 +581,7 @@ struct FlowMap: Codable, Equatable {
 
     /// The commands a recording produces. Anything else in a flow someone sent (`add` a certificate, `defaults`,
     /// `open`, `network`…) is worth reading before running it.
-    static let usual: Set<String> = ["tap", "type", "swipe", "wait", "relaunch"]
+    static let usual: Set<String> = ["tap", "type", "swipe", "wait", "expect", "relaunch"]
 
     static func unusual(_ text: String) -> [String] {
         Flow.steps(text).filter { !usual.contains(Flow.words($0.text)?.first ?? "") }.map(\.text)

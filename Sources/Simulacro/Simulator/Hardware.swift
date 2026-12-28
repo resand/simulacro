@@ -138,6 +138,7 @@ extension PanelModel {
 
     func readHardware() {
         guard target.isEmpty, !udid.isEmpty else { return }
+        readServices()
         let device = ["--device", udid]
         Simctl.run(["device", "info", "appearance"] + device, tool: "devicectl") { _, appearance, _ in
             Simctl.run(["device", "settings", "biometrics"] + device, tool: "devicectl") { _, biometrics, _ in
@@ -159,9 +160,13 @@ extension PanelModel {
         }
         let title = L(restart ? "panel.restart_title" : "panel.shutdown_title")
         guard Confirm.ask(title, L("panel.shutdown_message"), button: L(restart ? "panel.restart" : "panel.shutdown")) else { return }
+        reboot(id, start: restart)
+    }
+
+    func reboot(_ id: String, start: Bool = true) {
         Simctl.run(["shutdown", id]) { status, _, stderr in
             self.error = status == 0 ? "" : stderr
-            guard restart, status == 0 else { return self.refresh() }
+            guard start, status == 0 else { return self.refresh() }
             Simctl.run(["boot", id]) { status, _, stderr in
                 self.error = status == 0 ? "" : stderr
                 self.refresh()

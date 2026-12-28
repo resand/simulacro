@@ -37,6 +37,38 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(Flow.isPlain("sign in"))
     }
 
+    func testALongPressAndADoubleTapAreRecorded() throws {
+        let json =
+            #"[{"do":"tap","id":"a","label":"","hold":1.2},{"do":"tap","id":"","label":"Photo","index":1,"double":true},{"do":"tap","x":4,"y":5,"hold":0.5}]"#
+        let lines = Flow.lines(try JSONDecoder().decode([Flow.Recorded].self, from: Data(json.utf8)))
+        XCTAssertEqual(
+            lines.filter { !$0.hasPrefix("#") }, ["tap a --hold 1.2", "tap --label Photo --index 1 --double", "tap 4 5 --hold 0.5"])
+        XCTAssertEqual(CLI.target(["tap", "a", "--hold", "1.2"])?.identifier, "a")
+        XCTAssertNil(CLI.target(["tap", "4", "5", "--hold", "0.5"]))
+        XCTAssertEqual(CLI.target(["tap", "--label", "Photo", "--index", "1", "--double"])?.label, "Photo")
+    }
+
+    /// `expect`: the request the last step made, not one that was already on its way or that came before.
+    func testExpectLooksAtWhatTheLastStepAsked() {
+        let text = [
+            #"{"url":"https://x.dev/login","method":"POST","status":200,"time":100,"ms":50,"error":""}"#,
+            #"{"url":"https://x.dev/login","method":"OPTIONS","status":204,"time":205,"ms":10,"error":""}"#,
+            #"{"url":"https://x.dev/login","method":"POST","status":401,"time":206,"ms":300,"error":""}"#,
+            #"{"url":"https://x.dev/slow","method":"GET","status":200,"time":210,"ms":60000,"error":""}"#,
+            #"{"url":"https://x.dev/down","method":"GET","status":0,"time":211,"ms":5,"error":"offline"}"#,
+        ].joined(separator: "\n")
+        XCTAssertEqual(CLI.answer(in: text, url: "/login", method: "post", since: 200)?["status"] as? Int, 401)
+        XCTAssertEqual(CLI.answer(in: text, url: "/login", method: "OPTIONS", since: nil)?["status"] as? Int, 204)
+        XCTAssertNil(CLI.answer(in: text, url: "/login", method: nil, since: 207))
+        XCTAssertNil(CLI.answer(in: text, url: "/slow", method: nil, since: 200))
+        let failed: [String: Any] = ["status": 401, "error": ""]
+        XCTAssertTrue(CLI.meets(failed, status: "401"))
+        XCTAssertTrue(CLI.meets(failed, status: "4xx"))
+        XCTAssertFalse(CLI.meets(failed, status: nil))
+        XCTAssertFalse(CLI.meets(CLI.answer(in: text, url: "/down", method: nil, since: nil) ?? [:], status: nil))
+        XCTAssertNil(Flow.problem(saving: "tap a\nwait b --gone\nexpect /login --status 200", agent: true))
+    }
+
     func testFlowNameOrPath() {
         XCTAssertEqual(Flow.file("login").lastPathComponent, "login.flow")
         XCTAssertTrue(Flow.file("login").path.hasSuffix("Simulacro/Flows/login.flow"))

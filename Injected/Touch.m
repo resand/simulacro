@@ -8,7 +8,7 @@
 //
 // ponytail: private UIKit, IOKit and BackBoardServices calls, the ones UI test libraries use. Each is looked up
 // before use: on a system where one is gone the tap reports it could not be done instead of crashing. One
-// finger, a tap; drags are still done by moving the scroll view.
+// finger: a tap, two in a row or a long press; drags are still done by moving the scroll view.
 #import <UIKit/UIKit.h>
 #import <mach/mach_time.h>
 #import <dlfcn.h>
@@ -65,12 +65,17 @@ static BOOL SMCEnqueueFinger(UIWindow *window, CGPoint point, BOOL touching) {
     return one != NULL;
 }
 
-/// Puts a finger down on that point of the window and lifts it a moment later. NO if this system does not allow it.
-BOOL SMCTouchTap(UIWindow *window, CGPoint point) {
+/// Puts a finger down on that point of the window and lifts it after `hold` seconds; `times` taps, one after another.
+/// NO if this system does not allow it.
+BOOL SMCTouchTap(UIWindow *window, CGPoint point, double hold, NSInteger times) {
     @try {
         if (!SMCEnqueueFinger(window, point, YES)) return NO;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.06 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(hold * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             @try { SMCEnqueueFinger(window, point, NO); } @catch (NSException *exception) {}
+            if (times < 2) return;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.08 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                SMCTouchTap(window, point, hold, times - 1);
+            });
         });
         return YES;
     } @catch (NSException *exception) {

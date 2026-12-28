@@ -47,6 +47,7 @@ serial queue the compiler cannot see. Commands to the app are sent one at a time
 | `Frame.swift` | Device frame, background and proportion of a screenshot or a recording; trimming a video |
 | `DesignView.swift` | Measure and compare: design overlay, grid, guides, magnifier |
 | `Hardware.swift` | What only `devicectl` does on the simulator (rotation, display accommodations, biometrics), shut down, recent builds |
+| `Services.swift` | Light simulator: the groups of iOS services it can start without (`launchctl disable` inside it, then a restart), and the ones it must keep |
 | `Hotkeys.swift` | Global shortcuts (Carbon hot keys, no permission needed) |
 | `TrimView.swift`, `ResendView.swift` | The system trimming bar for a recording; the editor of a request to send again |
 | `AgentGuide.swift` | The guide for coding agents, linked from the folders where they look for one |

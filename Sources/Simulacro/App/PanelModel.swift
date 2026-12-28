@@ -28,8 +28,37 @@ final class PanelModel {
     var dark = false
     var contrast = false
     /// The booted simulator's identifier: `devicectl` does not take "booted".
-    var udid = ""
+    var udid = "" {
+        didSet {
+            guard udid != oldValue else { return }
+            servicesOff = []
+            servicesDraft = nil
+            servicesCheck = nil
+        }
+    }
+    /// When the simulator started (`lastUsedAt`, which only a start changes). A location lasts until it restarts, so the one on show is of that start only.
+    var bootedAt = "" {
+        didSet {
+            guard bootedAt != oldValue else { return }
+            let kept = UserDefaults.standard.stringArray(forKey: "location.place") ?? []
+            place = kept.count == 2 && !bootedAt.isEmpty && kept[0] == udid + bootedAt ? kept[1] : ""
+        }
+    }
+    /// The simulated location, as `Route.place` words it; empty for none.
+    // ponytail: only what this panel set. `simctl` cannot be asked for it, so one set from Device Hub, Xcode or the
+    // `simulacro` command is not seen.
+    var place = "" {
+        didSet {
+            guard Snapshot.path == nil, !place.isEmpty || !oldValue.isEmpty else { return }
+            UserDefaults.standard.set([udid + bootedAt, place], forKey: "location.place")
+        }
+    }
     var hardwareState = Hardware.State()
+    /// Groups of `Services` the simulator starts without, and the ones picked in the panel but not applied yet.
+    var servicesOff: Set<String> = []
+    var servicesDraft: Set<String>?
+    /// What the simulator itself answers: services that are off, and how many of them are running all the same.
+    var servicesCheck: (off: Int, running: Int)?
     /// Low-contrast text found in the screenshot taken with the last `inspect()`.
     var contrastIssues: [Audit.Issue] = []
     /// The screenshot taken with the last reading of the screen: what the Inspector draws its outlines over.
@@ -155,6 +184,7 @@ final class PanelModel {
                 .joined(separator: " ") ?? ""
             self.device = (booted?.value.first?["name"] as? String).map { "\($0) · \(system)" } ?? ""
             self.udid = booted?.value.first?["udid"] as? String ?? ""
+            self.bootedAt = booted?.value.first?["lastUsedAt"] as? String ?? ""
             self.readHardware()
         }
         if scenarios.isEmpty {
@@ -219,6 +249,7 @@ final class PanelModel {
         Simctl.run(arguments, stdin: stdin) { status, _, stderr in
             self.error = Self.problem(status, stderr)
             if status == 0 { self.note(arguments) }
+            if status == 0, self.target.isEmpty, let place = Route.place(after: arguments) { self.place = place }
             // UNErrorDomain 2003: the push target cannot receive notifications.
             if stderr.contains("code=2003") {
                 self.error = L("panel.push_rejected_that_app_hasnt")
