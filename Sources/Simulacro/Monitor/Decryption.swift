@@ -185,20 +185,23 @@ enum Decryption {
     }
 
     /// Whether a body is worth offering to decrypt: most of it is bytes that say nothing by themselves. A picture or a
-    /// compressed file, which begin in a known way, are not.
+    /// compressed file, which begin in a known way, are not. Nor is a body that can be read and carries an encrypted token.
     static func looksEncrypted(_ body: String) -> Bool {
         guard body.utf8.count >= 24, NetEntry.whole(body) else { return false }
         let texts = strings(body)
-        if texts.contains(where: { isJWE($0.text) }) { return true }
         let known: [[UInt8]] = [
             [0xFF, 0xD8, 0xFF], [0x89, 0x50, 0x4E, 0x47], [0x1F, 0x8B], [0x50, 0x4B, 0x03], [0x25, 0x50, 0x44, 0x46], [0x47, 0x49, 0x46],
         ]
         let opaque = texts.filter { item in
+            if isJWE(item.text) { return true }
             guard item.text.utf8.count >= 24, let data = hex(item.text) ?? base64(item.text), data.count >= 16 else { return false }
             return String(data: data, encoding: .utf8) == nil && !known.contains { data.starts(with: $0) }
         }
         return opaque.reduce(0) { $0 + $1.text.utf8.count } * 2 >= body.utf8.count
     }
+
+    /// Whether a field of it is an encrypted token, however little of the body it is: a key can be tried on it.
+    static func carriesToken(_ body: String) -> Bool { NetEntry.whole(body) && strings(body).contains { isJWE($0.text) } }
 
     // MARK: Opening
 

@@ -48,6 +48,15 @@ static BOOL SMCIsFlutterSecret(UIView *view, id field) {
     return secret || (field && [gSecret containsObject:SMCFieldName(field)]);
 }
 
+/// A saved secret text goes into it: the same, by name. NO if it is not Flutter's view.
+BOOL SMCFlutterMarkSecret(UIView *view) {
+    if (![view isKindOfClass:NSClassFromString(@"FlutterTextInputView")]) return NO;
+    id field = SMCFocusedField(view.window, 0);
+    if (!gSecret) gSecret = [NSMutableSet set];
+    if (field) [gSecret addObject:SMCFieldName(field)];
+    return YES;
+}
+
 static NSString *gTyped; // the name of the field last typed in, so that typing in it is one event
 
 static void SMCDartTyped(UIView *view, BOOL returned) {

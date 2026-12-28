@@ -84,6 +84,16 @@ enum Simctl {
     /// Plain English: the error of an action a device has no equivalent for (the panel shows its own, localized).
     static let notOnDevice = "Not available on a physical device."
 
+    static let devicesFolder = URL.libraryDirectory.appendingPathComponent("Developer/CoreSimulator/Devices")
+
+    /// Whether that simulator is still on, from the file where it keeps its state: asked all the time, `simctl` would be a
+    /// process each. In doubt it is on, unless it is no longer there.
+    static func isBooted(_ udid: String, in folder: URL = devicesFolder) -> Bool {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent("\(udid)/device.plist")) else { return false }
+        let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        return plist?["state"] as? Int ?? 3 == 3
+    }
+
     /// Runs `xcrun simctl` (or, with a device as target, its `devicectl` twin) and delivers
     /// (exit code, stdout, stderr) on the main thread.
     @discardableResult

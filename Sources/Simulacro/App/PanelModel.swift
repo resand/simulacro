@@ -220,12 +220,15 @@ final class PanelModel {
     }
 
     /// Nothing told the panel that a simulator was booted from Device Hub: it went on saying there was none. Asked every
-    /// few seconds, only while Device Hub is open and there is no simulator, or one whose apps could not be read yet.
+    /// few seconds, only while Device Hub is open and there is no simulator, or one whose apps could not be read yet. The one
+    /// it has is watched too: closed, with another opened in its place, the panel stayed with the apps of the first.
     func lookForSimulator() {
-        guard target.isEmpty, device.isEmpty || !appsRead, Date() >= nextLook,
+        guard target.isEmpty, Date() >= nextLook,
             !NSRunningApplication.runningApplications(withBundleIdentifier: deviceHubBundleID).isEmpty
         else { return }
         nextLook = Date().addingTimeInterval(4)
+        if !udid.isEmpty, !Simctl.isBooted(udid) { return refresh() }
+        guard device.isEmpty || !appsRead else { return }
         Simctl.run(["list", "devices", "booted", "-j"]) { _, out, _ in if out.contains("\"udid\"") { self.refresh() } }
     }
     @ObservationIgnored var nextLook = Date.distantPast
@@ -534,6 +537,7 @@ final class PanelModel {
         switch action.kind {
         case "link": act("openurl", "booted", action.value)
         case "push": actOnApp({ ["push", "booted", $0, "-"] }, stdin: action.value)
+        case "text": enter(action)
         default: setLocation(action.value, speed: Prefs.speed)
         }
     }

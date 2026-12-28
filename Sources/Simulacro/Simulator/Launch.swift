@@ -108,8 +108,9 @@ extension PanelModel {
         act(["location", "booted"] + arguments)
     }
 
-    /// Relaunches the chosen app, connected when the library is there, optionally in another language or time zone.
-    func relaunch(language: String = "", zone: String = "") {
+    /// Relaunches the chosen app, connected when the library is there, optionally in another language or time zone. Not
+    /// `connected`: without the library, the only way to take it out of an app.
+    func relaunch(language: String = "", zone: String = "", connected: Bool = true) {
         guard let arguments = LaunchOptions.arguments(language: language) else {
             error = L("panel.bad_language")
             return
@@ -120,7 +121,9 @@ extension PanelModel {
         }
         pinned = nil  // what starts now is what there is to see, not a saved session that was open
         if !target.isEmpty { return launchOnDevice(arguments, environment: environment) }
-        if let library = Simctl.injectable {
+        if !connected {
+            environment["SIMCTL_CHILD_SIMULACRO_LOADED"] = "1"  // the pasted connection code sees it and leaves the library out
+        } else if let library = Simctl.injectable {
             environment["SIMCTL_CHILD_DYLD_INSERT_LIBRARIES"] = library
         } else if language.isEmpty, zone.isEmpty {
             error = L("panel.injected_library_missing")

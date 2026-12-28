@@ -47,7 +47,7 @@ Builds the app and its library, assembles `.build/Simulacro.app` and opens it. S
 
 With an iPhone or iPad connected, the row under the app chooses **where the actions go**; it does not follow the window Device Hub shows. On a physical device screenshots, video, light/dark, deep links, location and launching work (through Xcode's `devicectl`). For the apps you installed from Xcode, the monitor also has **Logs** (what it prints, `NSLog` and `Logger`, from the moment you press **Relaunch**; not the debug level), **Data** (preferences and databases, from a read-only copy that is deleted when you choose another app or quit) and **Info** (version, whether it is open, what its data takes and its latest crash reports). Everything that needs a connected app is simulator-only: network, activity, inspector, flows and the camera. A Flutter app in debug only opens from Xcode or `flutter run`: iOS does not let its engine start otherwise.
 
-In **Settings** you save named links, locations and pushes (they show up as buttons in the panel), create your own network conditions and choose the captures folder, the language and which logs are saved.
+In **Settings** you save named links, locations, pushes and texts (they show up as buttons in the panel; a text, such as a test user or password, is typed into the active field), create your own network conditions and choose the captures folder, the language and which logs are saved.
 
 ## Connecting an app
 
@@ -55,7 +55,7 @@ Captures, appearance, links, location, permissions and push work with any app. T
 
 ### 1. Relaunch Connected (without touching your code)
 
-Click the bolt in the header → **Relaunch Connected**. Simulacro quits the app and reopens it with the library injected. It lasts for that launch: if you later open the app from Xcode or from its icon, it is no longer connected.
+Click the bolt in the header → **Relaunch Connected**. Simulacro quits the app and reopens it with the library injected. It lasts for that launch: if you later open the app from Xcode or from its icon, it is no longer connected. **Relaunch Without Connecting**, in the same menu, does it from here.
 
 ### 2. Connection code (for debugging from Xcode)
 
@@ -305,7 +305,7 @@ In SwiftUI, actions are unnamed closures and there is no class per control: you 
 
 - **Current screen:** in UIKit you see the chain of controllers; in SwiftUI, the type of the root view; of a screen pushed onto a `NavigationStack` only its navigation title and its elements are known.
 - **Network:** only `URLSession`. WebSocket messages are logged as text lines (only `URLSessionWebSocketTask`); background sessions are not seen. For a Flutter app, see [the table](#native-and-flutter). A resent request goes through the app's shared session, not the one that made the original. The slow network delays and limits downloads, not uploads. An app that turns `URLSession`'s cache off may still get a cached answer while connected.
-- **Camera:** a back and a front camera that show the same picture, for photos, movies, preview, code reading, `UIImagePickerController` and the document scanner of VisionKit (one page, as framed: no edges are looked for). The flash and the torch can be set but light nothing, and the picture is not mirrored or turned.
+- **Camera:** a back and a front camera that show the same picture, for photos, movies, preview, code reading, `UIImagePickerController` and the document scanner of VisionKit (one page, as framed: no edges are looked for). The flash and the torch can be set but light nothing, and the picture is not mirrored. An app that asks its video output for no orientation gets the middle of the picture lying on its side, as the sensor of an iPhone held upright gives it; one that asks for an orientation gets the whole of it upright, and so do photos and movies.
 - **Movies:** without sound. Flutter's `camera` plugin asks for the microphone all the same, and closes the app in a simulator that has none: `enableAudio: false` avoids it.
 - **Vision:** faces, text and image classes run in the simulator, on the processor, and codes too, through `VNImageRequestHandler` (a `VNSequenceRequestHandler` finds none). Body pose, person segmentation and subject masks do not: they need a real device.
 - **Not simulated:** depth, faces as metadata (`AVMetadataObject.ObjectType.face`), `DataScannerViewController`, ARKit, NFC, Bluetooth and motion.

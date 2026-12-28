@@ -180,13 +180,32 @@ struct DecryptionTests {
         #expect(Decryption.strings(try json(["p": inner])).map(\.field) == ["p.iv", "p.mac", "p.value"])
     }
 
+    /// An answer with accounts and balances, and a token among them, said it was encrypted (user, 2026-12-28).
+    @Test func aTokenInABodyThatCanBeReadIsNotAnEncryptedBody() throws {
+        func part(_ data: Data) -> String {
+            data.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+                .replacingOccurrences(of: "=", with: "")
+        }
+        let token = [
+            Data(#"{"alg":"A256KW","enc":"A256CBC-HS512"}"#.utf8), Data(count: 72), Data(count: 16), Data(count: 480), Data(count: 32),
+        ]
+        .map(part).joined(separator: ".")
+        let products = (0..<12).map { ["name": "Savings account number \($0)", "currency": "USD", "status": "Active", "line": "1"] }
+        let body = try json(["products": products, "challenge": token])
+        #expect(token.utf8.count * 2 < body.utf8.count && token.utf8.count * 3 > body.utf8.count)
+        #expect(!Decryption.looksEncrypted(body))
+        #expect(Decryption.carriesToken(body), "its key can still be given")
+        #expect(try Decryption.looksEncrypted(json(["data": token, "status": "ok"])), "there is nothing else to read")
+        #expect(Decryption.looksEncrypted(token))
+    }
+
     @Test func ordinaryBodiesAreNotTakenForEncrypted() throws {
         let picture = Data([0x89, 0x50, 0x4E, 0x47] + (0..<200).map { _ in UInt8.random(in: 128...255) }).base64EncodedString()
         for body in [
             "", "{}", plain, #"{"token":"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG"}"#,
             "<!DOCTYPE html><html><body>Hola</body></html>", "<40000 binary bytes>", try json(["image": picture]),
             #"{"id":"0f8fad5b-d9cb-469f-a165-70867728950e","name":"A name that is long enough to matter"}"#,
-        ] { #expect(!Decryption.looksEncrypted(body), Comment(rawValue: body)) }
+        ] { #expect(!Decryption.looksEncrypted(body) && !Decryption.carriesToken(body), Comment(rawValue: body)) }
     }
 
     @Test func severalFieldsTogether() throws {

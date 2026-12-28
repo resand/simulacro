@@ -6,6 +6,7 @@
 // ponytail: a back and a front camera that see the same, no zoom/focus, a flash that lights nothing, and the
 // connection's orientation and mirroring are stored but do not turn the frames. Extend when
 // a real app needs it.
+#import <Accelerate/Accelerate.h>
 #import "Flutter/Flutter.h"
 #import "Movie.h"
 #import <AVFoundation/AVFoundation.h>
@@ -32,6 +33,9 @@ void SMCSwap(Class cls, SEL a, SEL b) {
 #pragma mark - Fake objects (created with alloc and no init: their public inits do not exist)
 
 static CMVideoDimensions SMCDimensions(void);
+static NSArray *SMCPortsOf(AVCaptureOutput *output);
+static CGRect SMCSeen(AVCaptureSession *session, CGSize picture);
+static BOOL gLandscape; // the app, or the device, is on its side: there the sensor is not
 
 // Nothing, for any property: nil, 0, NO, and a structure of zeros when it comes back in registers (points, sizes…).
 __attribute__((naked)) static void SMCNothing(void) {
@@ -231,20 +235,53 @@ static SMCDevice *SMCDeviceOf(AVCaptureOutput *output);
 @interface SMCInput : AVCaptureDeviceInput
 @property (nonatomic, strong) SMCDevice *smcDevice;
 @end
+/// The one stream of the simulated camera. An app may ask it for the size of the picture, and wait for it to be announced
+/// (`SMCAnnounce`): a face recognition SDK stayed for ever on its first screen without it (2026-12-28).
+@interface SMCPort : AVCaptureInputPort
+@property (nonatomic, weak) SMCInput *smcInput;
+@end
+@implementation SMCPort
+- (AVCaptureInput *)input { return self.smcInput; }
+- (AVMediaType)mediaType { return AVMediaTypeVideo; }
+- (CMFormatDescriptionRef)formatDescription { return SMCFormat.all.firstObject.formatDescription; }
+- (BOOL)isEnabled { return YES; }
+- (CMClockRef)clock { return CMClockGetHostTimeClock(); }
+- (AVCaptureDeviceType)sourceDeviceType { return self.smcInput.smcDevice.deviceType; }
+- (AVCaptureDevicePosition)sourceDevicePosition { return self.smcInput.smcDevice.position; }
+- (NSString *)description { return @"<Simulacro Camera port>"; }
+@end
+
 @implementation SMCInput
 - (AVCaptureDevice *)device { return self.smcDevice; }
-- (NSArray *)ports { return @[]; }
+- (NSArray *)ports {
+    @synchronized (self) {
+        SMCPort *port = objc_getAssociatedObject(self, @selector(ports));
+        if (!port) {
+            port = [SMCPort alloc];
+            CFRetain((__bridge CFTypeRef)port); // ponytail: never released, as its input (`SMCMakeInput`)
+            port.smcInput = self;
+            objc_setAssociatedObject(self, @selector(ports), port, OBJC_ASSOCIATION_RETAIN);
+        }
+        return @[port];
+    }
+}
+- (NSArray *)portsWithMediaType:(AVMediaType)type sourceDeviceType:(AVCaptureDeviceType)device sourceDevicePosition:(AVCaptureDevicePosition)position {
+    return !type || [type isEqualToString:AVMediaTypeVideo] ? self.ports : @[];
+}
 @end
+/// Whether a connection made from these is one for the simulated camera.
+static BOOL SMCArePorts(NSArray *ports) { return ports.count == 0 || [ports.firstObject isKindOfClass:SMCPort.class]; }
 
 @interface SMCConnection : AVCaptureConnection
 @property (nonatomic, weak) AVCaptureOutput *smcOutput;
 @property (nonatomic) AVCaptureVideoOrientation smcOrientation;
 @property (nonatomic) CGFloat smcAngle;
 @property (nonatomic) BOOL smcMirrored;
+@property (nonatomic, readonly) BOOL smcLying;
 @end
 @implementation SMCConnection
 - (AVCaptureOutput *)output { return self.smcOutput; }
-- (NSArray *)inputPorts { return @[]; }
+- (NSArray *)inputPorts { return SMCPortsOf(self.smcOutput); }
 // Private. AVFoundation asks for it to check the `videoSettings` and `maxPhotoDimensions` of an output that already has
 // its connection, and reading it from an uninitialized object closed the app (Flutter's camera plugin, 2026-12-21).
 - (AVCaptureDevice *)sourceDevice { return SMCDeviceOf(self.smcOutput); }
@@ -252,7 +289,17 @@ static SMCDevice *SMCDeviceOf(AVCaptureOutput *output);
 - (void)setEnabled:(BOOL)enabled {}
 - (BOOL)isActive { return YES; }
 - (BOOL)isVideoOrientationSupported { return YES; }
-- (AVCaptureVideoOrientation)videoOrientation { return self.smcOrientation ?: AVCaptureVideoOrientationPortrait; }
+/// The sensor of an iPhone held upright lies on its side: frames arrive that way until the app asks its video output for another
+/// orientation. Landscape right is the sensor's own.
+- (BOOL)smcLying {
+    if (gLandscape || ![self.smcOutput isKindOfClass:AVCaptureVideoDataOutput.class]) return NO;
+    return self.smcOrientation ? self.smcOrientation == AVCaptureVideoOrientationLandscapeRight : !self.smcAngle;
+}
+- (AVCaptureVideoOrientation)videoOrientation {
+    if (self.smcOrientation) return self.smcOrientation;
+    BOOL native = !self.smcAngle && [self.smcOutput isKindOfClass:AVCaptureVideoDataOutput.class];
+    return native ? AVCaptureVideoOrientationLandscapeRight : AVCaptureVideoOrientationPortrait;
+}
 - (void)setVideoOrientation:(AVCaptureVideoOrientation)orientation { self.smcOrientation = orientation; }
 - (BOOL)isVideoRotationAngleSupported:(CGFloat)angle { return YES; }
 - (CGFloat)videoRotationAngle { return self.smcAngle; }
@@ -319,6 +366,7 @@ static SMCDevice *SMCDeviceOf(AVCaptureOutput *output);
 
 @interface SMCState : NSObject
 @property BOOL fake, running;
+@property CGSize announced; // the size its ports have said, zero for none yet
 @property (strong) NSMutableArray<AVCaptureInput *> *inputs;
 @property (strong) NSMutableArray<AVCaptureOutput *> *outputs;
 @end
@@ -373,7 +421,14 @@ static SMCDevice *SMCDeviceOf(AVCaptureOutput *output) {
     @synchronized (gLock) { return ((SMCInput *)state.inputs.firstObject).smcDevice ?: SMCDevice.shared; }
 }
 
+static NSArray *SMCPortsOf(AVCaptureOutput *output) {
+    SMCState *state = output && !gLayerDying ? SMCFakeStateOfOutput(output) : nil;
+    @synchronized (gLock) { return ((SMCInput *)state.inputs.firstObject).ports ?: @[]; }
+}
+
 static SMCConnection *SMCConnectionOf(AVCaptureOutput *output) {
+    if (!output) return nil;
+    @synchronized (output) { // the app asks for it while the frames do: two would be made, and what is set on one of them lost
     SMCConnection *connection = objc_getAssociatedObject(output, kConnection);
     if (!connection) {
         connection = [SMCConnection alloc];
@@ -384,6 +439,7 @@ static SMCConnection *SMCConnectionOf(AVCaptureOutput *output) {
         objc_setAssociatedObject(output, kConnection, connection, OBJC_ASSOCIATION_RETAIN);
     }
     return connection;
+    }
 }
 
 #pragma mark - Frames
@@ -507,6 +563,32 @@ CGImageRef SMCCopyCurrentImage(void) {
     return image;
 }
 
+/// The frame as the sensor of an iPhone held upright gives it: the same size, with the scene lying on its left side. Apps that
+/// ask for no orientation turn it themselves, and given one already upright they turned the face over (2026-12-28).
+// ponytail: an upright iPhone sees a tall scene, so the sides of the Mac's wide picture are left out, as an aspect-fill preview
+// does. Photos and movies still take the whole of it.
+static CVPixelBufferRef SMCCopyLying(CVPixelBufferRef buffer) {
+    size_t width = CVPixelBufferGetWidth(buffer), height = CVPixelBufferGetHeight(buffer);
+    CVPixelBufferRef lying = width > height ? SMCNewBuffer(width, height) : NULL;
+    if (!lying) return CVPixelBufferRetain(buffer);
+    size_t seen = height * height / width;
+    CVPixelBufferLockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly);
+    CVPixelBufferLockBaseAddress(lying, 0);
+    size_t row = CVPixelBufferGetBytesPerRow(buffer);
+    vImage_Buffer from = {(uint8_t *)CVPixelBufferGetBaseAddress(buffer) + (width - seen) / 2 * 4, height, seen, row};
+    vImage_Buffer turned = {malloc(height * seen * 4), seen, height, height * 4};
+    vImage_Buffer to = {CVPixelBufferGetBaseAddress(lying), height, width, CVPixelBufferGetBytesPerRow(lying)};
+    const uint8_t black[4] = {0, 0, 0, 255};
+    if (turned.data) {
+        vImageRotate90_ARGB8888(&from, &turned, kRotate90DegreesCounterClockwise, black, kvImageNoFlags);
+        vImageScale_ARGB8888(&turned, &to, NULL, kvImageNoFlags);
+        free(turned.data);
+    }
+    CVPixelBufferUnlockBaseAddress(lying, 0);
+    CVPixelBufferUnlockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly);
+    return lying;
+}
+
 /// The frame in the format the app asked its output for (`videoSettings`); in ours, BGRA, if it asked for none.
 static CVPixelBufferRef SMCCopyFor(AVCaptureVideoDataOutput *output, CVPixelBufferRef buffer) { // only on gQueue
     static VTPixelTransferSessionRef transfer;
@@ -574,12 +656,29 @@ static AVMetadataObjectType SMCTypeFor(VNBarcodeSymbology symbology) {
 }
 @end
 
+/// The codes of the part of the picture the app sees, placed in it: one outside its preview was read too.
+static NSArray<SMCCode *> *SMCCodesIn(CGRect seen, NSArray<SMCCode *> *codes) {
+    if (seen.size.width == 1) return codes;
+    NSMutableArray *inside = [NSMutableArray array];
+    for (SMCCode *code in codes) {
+        CGRect box = code.smcBounds;
+        if (!CGRectContainsPoint(seen, CGPointMake(CGRectGetMidX(box), CGRectGetMidY(box)))) continue;
+        SMCCode *placed = [SMCCode alloc];
+        placed.smcValue = code.smcValue;
+        placed.smcType = code.smcType;
+        placed.smcBounds = CGRectMake((box.origin.x - seen.origin.x) / seen.size.width, box.origin.y, box.size.width / seen.size.width, box.size.height);
+        [inside addObject:placed];
+    }
+    return inside;
+}
+
 /// Reads codes from the frame with Vision and delivers them to the metadata outputs.
 static void SMCDetectCodes(CVPixelBufferRef buffer, NSArray<AVCaptureMetadataOutput *> *outputs) {
     static BOOL busy;
     if (busy || outputs.count == 0) return;
     busy = YES;
     CVPixelBufferRetain(buffer);
+    CGSize picture = CGSizeMake(CVPixelBufferGetWidth(buffer), CVPixelBufferGetHeight(buffer));
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         VNDetectBarcodesRequest *request = [VNDetectBarcodesRequest new];
         // Newer revisions need an inference context the simulator does not have.
@@ -601,7 +700,10 @@ static void SMCDetectCodes(CVPixelBufferRef buffer, NSArray<AVCaptureMetadataOut
         }
         for (AVCaptureMetadataOutput *output in outputs) {
             NSArray *wanted = objc_getAssociatedObject(output, kTypes);
-            NSArray *matches = [codes filteredArrayUsingPredicate:
+            AVCaptureSession *session;
+            @synchronized (gLock) { session = [gOwners objectForKey:output]; }
+            CGRect seen = SMCSeen(session, picture);
+            NSArray *matches = [SMCCodesIn(seen, codes) filteredArrayUsingPredicate:
                 [NSPredicate predicateWithBlock:^BOOL(SMCCode *code, id bindings) { return [wanted containsObject:code.smcType]; }]];
             id<AVCaptureMetadataOutputObjectsDelegate> delegate = output.metadataObjectsDelegate;
             if (matches.count == 0 || !delegate) continue;
@@ -631,14 +733,59 @@ static void SMCRecord(AVCaptureMovieFileOutput *output, CVPixelBufferRef buffer)
                                                 userInfo:@{AVErrorRecordingSuccessfullyFinishedKey: @YES}]);
 }
 
+/// The part of the picture a preview shows, from 0 to 1: what the app's frames carry. Showing the whole of it while they were
+/// the tall middle (`SMCCopyLying`), a face could be on the screen and not in front of the app.
+static CGRect SMCSeen(AVCaptureSession *session, CGSize picture) {
+    SMCState *state = objc_getAssociatedObject(session, kState);
+    NSArray *outputs;
+    @synchronized (gLock) { outputs = [state.outputs copy]; }
+    if (picture.width > picture.height)
+        for (AVCaptureOutput *output in outputs)
+            if ([output isKindOfClass:AVCaptureVideoDataOutput.class] && SMCConnectionOf(output).smcLying) {
+                CGFloat part = picture.height * picture.height / (picture.width * picture.width);
+                return CGRectMake((1 - part) / 2, 0, part, 1);
+            }
+    return CGRectMake(0, 0, 1, 1);
+}
+
+/// A real camera says the size of its picture once it is known, some time after it starts, and again if it changes.
+static void SMCAnnounce(NSArray<AVCaptureSession *> *sessions, CGSize size) {
+    for (AVCaptureSession *session in sessions) {
+        SMCState *state = objc_getAssociatedObject(session, kState);
+        NSArray *inputs;
+        @synchronized (gLock) {
+            if (CGSizeEqualToSize(state.announced, size)) continue;
+            state.announced = size;
+            inputs = [state.inputs copy];
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            for (SMCInput *input in inputs)
+                for (AVCaptureInputPort *port in input.ports)
+                    [NSNotificationCenter.defaultCenter postNotificationName:AVCaptureInputPortFormatDescriptionDidChangeNotification object:port];
+        });
+    }
+}
+
+/// On the main thread, when a session starts and once a second: `smcLying` is asked from any.
+static void SMCNoteOrientation(void) {
+    BOOL landscape = UIDeviceOrientationIsLandscape(UIDevice.currentDevice.orientation);
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes)
+        if ([scene isKindOfClass:UIWindowScene.class] && scene.activationState == UISceneActivationStateForegroundActive)
+            landscape |= UIInterfaceOrientationIsLandscape(((UIWindowScene *)scene).interfaceOrientation);
+    gLandscape = landscape;
+}
+
 static void SMCTick(void) {
     static uint64_t tick;
     NSMutableArray<AVCaptureOutput *> *outputs = [NSMutableArray array];
     NSMutableArray<AVCaptureVideoPreviewLayer *> *layers = [NSMutableArray array];
+    NSMutableArray<AVCaptureSession *> *sessions = [NSMutableArray array];
     @synchronized (gLock) {
         for (AVCaptureSession *session in gSessions) {
             SMCState *state = objc_getAssociatedObject(session, kState);
-            if (state.fake && state.running) [outputs addObjectsFromArray:state.outputs];
+            if (!state.fake || !state.running) continue;
+            [outputs addObjectsFromArray:state.outputs];
+            [sessions addObject:session];
         }
         for (AVCaptureVideoPreviewLayer *layer in gLayers) {
             SMCState *state = layer.session ? objc_getAssociatedObject(layer.session, kState) : nil;
@@ -646,7 +793,7 @@ static void SMCTick(void) {
         }
     }
     if (outputs.count == 0 && layers.count == 0) return;
-    tick++;
+    if (tick++ % 30 == 0) dispatch_async(dispatch_get_main_queue(), ^{ SMCNoteOrientation(); });
     CVPixelBufferRef buffer = SMCSharedFrame();
     if (!buffer && !gWaking) buffer = SMCTestFrame(tick);
     if (!buffer) return;
@@ -654,6 +801,7 @@ static void SMCTick(void) {
         if (gLatest) CVPixelBufferRelease(gLatest);
         gLatest = CVPixelBufferRetain(buffer);
     }
+    SMCAnnounce(sessions, CGSizeMake(CVPixelBufferGetWidth(buffer), CVPixelBufferGetHeight(buffer)));
 
     NSMutableArray<AVCaptureMetadataOutput *> *metadataOutputs = [NSMutableArray array];
     for (AVCaptureOutput *output in outputs) {
@@ -670,7 +818,9 @@ static void SMCTick(void) {
             if (objc_getAssociatedObject(video, &kBusy)) continue;
             objc_setAssociatedObject(video, &kBusy, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        CVPixelBufferRef frame = SMCCopyFor(video, buffer);
+        CVPixelBufferRef seen = SMCConnectionOf(video).smcLying ? SMCCopyLying(buffer) : CVPixelBufferRetain(buffer);
+        CVPixelBufferRef frame = SMCCopyFor(video, seen);
+        CVPixelBufferRelease(seen);
         CMSampleBufferRef sample = SMCCopySample(frame);
         CVPixelBufferRelease(frame);
         dispatch_async(queue, ^{
@@ -700,6 +850,7 @@ static void SMCTick(void) {
                 AVLayerVideoGravity gravity = layer.videoGravity;
                 sublayer.contentsGravity = [gravity isEqualToString:AVLayerVideoGravityResizeAspectFill] ? kCAGravityResizeAspectFill
                     : [gravity isEqualToString:AVLayerVideoGravityResize] ? kCAGravityResize : kCAGravityResizeAspect;
+                sublayer.contentsRect = SMCSeen(layer.session, CGSizeMake(CGImageGetWidth(image), CGImageGetHeight(image)));
                 sublayer.contents = (__bridge id)image;
             }
             [CATransaction commit];
@@ -778,7 +929,10 @@ static id SMCMakeInput(AVCaptureDevice *device) {
     if (![input isKindOfClass:SMCInput.class]) return [self smc_addInput:input];
     SMCState *state = SMCStateOf(self);
     state.fake = YES;
-    @synchronized (gLock) { if (![state.inputs containsObject:input]) [state.inputs addObject:input]; }
+    @synchronized (gLock) {
+        if (![state.inputs containsObject:input]) [state.inputs addObject:input];
+        state.announced = CGSizeZero; // the port of a camera changed for another says its size too
+    }
 }
 - (void)smc_addInputWithNoConnections:(AVCaptureInput *)input {
     if ([input isKindOfClass:SMCInput.class]) [self addInput:input];
@@ -830,7 +984,9 @@ static id SMCMakeInput(AVCaptureDevice *device) {
 - (void)smc_startRunning {
     SMCState *state = SMCStateOf(self);
     if (![self smc_isOurs]) return [self smc_startRunning];
+    if (NSThread.isMainThread) SMCNoteOrientation(); else dispatch_async(dispatch_get_main_queue(), ^{ SMCNoteOrientation(); });
     [self willChangeValueForKey:@"running"];
+    @synchronized (gLock) { state.announced = CGSizeZero; }
     state.running = YES;
     [self didChangeValueForKey:@"running"];
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -869,16 +1025,25 @@ static id SMCMakeInput(AVCaptureDevice *device) {
 @end
 
 @implementation AVCaptureConnection (SMC)
-/// The fake input has no ports, so a connection made from no ports is one for the simulated camera.
+/// A connection made by hand, from the port of the simulated camera (or from none).
 // ponytail: the object the caller allocated is left alone, uninitialized (its dealloc touches internals): a few bytes leak per connection.
 + (instancetype)smc_connectionWithInputPorts:(NSArray *)ports output:(AVCaptureOutput *)output {
     // Only for the app's own call: AVFoundation makes connections this way too while it adds an output, and must get a real one.
-    return ports.count || !output || gLayerDying ? [self smc_connectionWithInputPorts:ports output:output] : (id)SMCConnectionOf(output);
+    return !SMCArePorts(ports) || !output || gLayerDying ? [self smc_connectionWithInputPorts:ports output:output] : (id)SMCConnectionOf(output);
 }
 - (instancetype)smc_initWithInputPorts:(NSArray *)ports output:(AVCaptureOutput *)output {
-    if (ports.count || !output || gLayerDying) return [self smc_initWithInputPorts:ports output:output];
+    if (!SMCArePorts(ports) || !output || gLayerDying) return [self smc_initWithInputPorts:ports output:output];
     SMCConnection *connection = SMCConnectionOf(output);
     CFRetain((__bridge CFTypeRef)connection); // the caller owns what an init returns and will release it once
+    return (id)connection;
+}
++ (instancetype)smc_connectionWithInputPort:(AVCaptureInputPort *)port videoPreviewLayer:(AVCaptureVideoPreviewLayer *)layer {
+    return [port isKindOfClass:SMCPort.class] ? (id)layer.connection : [self smc_connectionWithInputPort:port videoPreviewLayer:layer];
+}
+- (instancetype)smc_initWithInputPort:(AVCaptureInputPort *)port videoPreviewLayer:(AVCaptureVideoPreviewLayer *)layer {
+    if (![port isKindOfClass:SMCPort.class]) return [self smc_initWithInputPort:port videoPreviewLayer:layer];
+    AVCaptureConnection *connection = layer.connection;
+    if (connection) CFRetain((__bridge CFTypeRef)connection);
     return (id)connection;
 }
 @end
@@ -1134,7 +1299,7 @@ __attribute__((constructor)) static void SMCInstall(void) {
     gOwners = [NSMapTable weakToWeakObjectsMapTable];
     gQueue = dispatch_queue_create("simulacro.camera", DISPATCH_QUEUE_SERIAL);
 
-    for (Class fake in @[SMCRange.class, SMCFormat.class, SMCInput.class, SMCConnection.class, SMCCode.class, SMCResolved.class, SMCPhoto.class])
+    for (Class fake in @[SMCRange.class, SMCFormat.class, SMCInput.class, SMCPort.class, SMCConnection.class, SMCCode.class, SMCResolved.class, SMCPhoto.class])
         SMCAnswerNothing(fake, YES);
     // The real device answers without its internals, but throws at whatever is set: "Not supported by this device".
     SMCAnswerNothing(SMCDevice.class, NO);
@@ -1166,6 +1331,8 @@ __attribute__((constructor)) static void SMCInstall(void) {
     SMCSwap(session, @selector(removeConnection:), @selector(smc_removeConnection:));
     SMCSwap(object_getClass(AVCaptureConnection.class), @selector(connectionWithInputPorts:output:), @selector(smc_connectionWithInputPorts:output:));
     SMCSwap(AVCaptureConnection.class, @selector(initWithInputPorts:output:), @selector(smc_initWithInputPorts:output:));
+    SMCSwap(object_getClass(AVCaptureConnection.class), @selector(connectionWithInputPort:videoPreviewLayer:), @selector(smc_connectionWithInputPort:videoPreviewLayer:));
+    SMCSwap(AVCaptureConnection.class, @selector(initWithInputPort:videoPreviewLayer:), @selector(smc_initWithInputPort:videoPreviewLayer:));
     SMCSwap(session, @selector(startRunning), @selector(smc_startRunning));
     SMCSwap(session, @selector(stopRunning), @selector(smc_stopRunning));
     SMCSwap(session, @selector(isRunning), @selector(smc_isRunning));

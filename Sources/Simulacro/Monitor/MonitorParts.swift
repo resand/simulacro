@@ -247,3 +247,29 @@ struct CrashCard: View {
         .accessibilityElement(children: .contain)
     }
 }
+
+/// Copies a text when pressed and says so with a tick. What it shows, if anything, is part of the button.
+struct CopyButton<Shown: View>: View {
+    let text: String
+    let help: LocalizedStringKey
+    @ViewBuilder let shown: Shown
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            AccessibilityNotification.Announcement(L("monitor.copied")).post()
+            copied = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                shown
+                Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.caption)
+                    .foregroundStyle(copied ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary)).frame(width: 14)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain).help(help).accessibilityLabel(Text(help)).accessibilityValue(Text(verbatim: text))
+    }
+}

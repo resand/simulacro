@@ -42,18 +42,20 @@ struct DecryptRule: Codable, Identifiable, Equatable {
     }
 }
 
-/// The keys of the rules, in the login keychain: never in the preferences, a session or a log.
+/// The keys of the rules and the secret texts of the panel, in the login keychain: never in the preferences, a session or a log.
 enum Secret {
     private static func query(_ id: UUID) -> [CFString: Any] {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: "dev.renes.simulacro.decryption", kSecAttrAccount: id.uuidString]
     }
 
+    static let savedText = "Simulacro: saved text"  // as Keychain Access shows it
+
     /// Nil if it was saved; otherwise what the keychain said.
-    static func save(_ text: String, for id: UUID) -> String? {
+    static func save(_ text: String, for id: UUID, label: String = "Simulacro: decryption key") -> String? {
         SecItemDelete(query(id) as CFDictionary)
         var item = query(id)
         item[kSecValueData] = Data(text.utf8)
-        item[kSecAttrLabel] = "Simulacro: decryption key"
+        item[kSecAttrLabel] = label
         let status = SecItemAdd(item as CFDictionary, nil)
         return status == errSecSuccess ? nil : SecCopyErrorMessageString(status, nil) as String? ?? "\(status)"
     }
@@ -76,6 +78,7 @@ final class Decryptor {
     struct Side: Sendable {
         var opened: [Decryption.Opened] = []
         var encrypted = false  // it looks so: offered to decrypt
+        var token = false  // it can be read, with an encrypted field in it: offered too, without the padlock
         var locked: Bool { encrypted && opened.isEmpty }
     }
     struct Sides: Sendable {
@@ -248,9 +251,10 @@ final class Decryptor {
         await Task.detached(priority: .userInitiated) {
             let side = { (body: String) in
                 let encrypted = Decryption.looksEncrypted(body)
-                if ifLooks, !encrypted { return Side() }
+                let token = !encrypted && Decryption.carriesToken(body)
+                if ifLooks, !encrypted, !token { return Side() }
                 let tries = attempts.lazy.map { Decryption.open(body, with: $0.0, hints: $0.1) }.filter { !$0.isEmpty }
-                return Side(opened: tries.first ?? [], encrypted: encrypted)
+                return Side(opened: tries.first ?? [], encrypted: encrypted, token: token)
             }
             return Sides(request: side(entry.requestBody), response: side(entry.responseBody))
         }.value
