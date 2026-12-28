@@ -4,8 +4,56 @@ import SwiftUI
 extension PanelModel {
     /// Whether Simulacro can close: a flow that is not saved, or is being recorded, is asked about.
     func mayQuit() -> Bool {
-        !(flowUnsaved || recordingFlow || flowFinishing)
+        reopening || !(flowUnsaved || recordingFlow || flowFinishing)
             || Confirm.ask(L("flows.discard_title"), L("flows.discard_message"), button: L("flows.discard"))
+    }
+
+    /// Opens the app that is at `place` and closes this one.
+    func reopen(_ place: URL = Bundle.main.bundleURL) {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: place, configuration: configuration) { _, error in
+            let opened = error == nil
+            DispatchQueue.main.async {
+                guard opened else {
+                    self.updater.step = .failed(Update.Problem(key: "update.open_by_hand"))
+                    return self.showUpdate()
+                }
+                self.reopening = true
+                NSApp.terminate(nil)
+            }
+        }
+    }
+
+    /// Asks GitHub for the latest version, unless one is already on its way, and shows it.
+    func checkForUpdates() {
+        updater.check()
+        showUpdate()
+    }
+
+    func installUpdate() {
+        updater.install {
+            // Closing would cut a recording short, or a video that is being saved.
+            guard self.recording == nil, self.busy.isEmpty else {
+                self.updater.step = .failed(Update.Problem(key: "update.recording"))
+                return false
+            }
+            return self.mayQuit()
+        } reopen: {
+            self.reopen($0)
+        }
+    }
+
+    func showUpdate() {
+        if updateWindow == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: UpdateView(model: self)))
+            window.title = L("update.title")
+            window.setContentSize(NSSize(width: 600, height: 520))
+            window.isReleasedWhenClosed = false
+            window.center()
+            updateWindow = window
+        }
+        updateWindow?.present()
     }
 
     func openDeviceHub() {
@@ -30,10 +78,10 @@ extension PanelModel {
         checkSetup()  // the app may have been moved, or Xcode installed, since it opened
     }
 
-    /// What changed in each version, read from the changelog that travels inside the app.
-    func showNews() {
+    /// What changed in each version, read from the changelog that travels inside the app. `fresh`: only those, just updated.
+    func showNews(_ fresh: [Changelog.Release] = []) {
         if newsWindow == nil {
-            let host = NSHostingController(rootView: WhatsNewView(releases: Changelog.bundled))
+            let host = NSHostingController(rootView: WhatsNewView(all: Changelog.bundled, fresh: fresh))
             host.sceneBridgingOptions = [.toolbars]
             let window = NSWindow(contentViewController: host)
             window.title = L("news.title")

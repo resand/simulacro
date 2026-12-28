@@ -26,6 +26,7 @@ serial queue the compiler cannot see. Commands to the app are sent one at a time
 |---|---|
 | `SimulacroApp.swift` | Entry point (`Main` decides between app and command line), menu bar, the floating panel and how it follows the Device Hub window |
 | `PanelModel.swift` | All state (`@Observable`) and the actions on the simulator. Stored properties stay here; the rest is in extensions by area: `+Captures`, `+Windows`, `+Sessions` (reading the viewed session as it grows), `+Inspector`, `+ScreenShots`, `+Flows` |
+| `Update.swift` | Check for Updates: asks GitHub for the latest release, downloads it, checks it (digest, signature, notarization, version) and replaces the app where it is. `Updater` is how far it has got; `Settings/UpdateView.swift` shows it. The only code that uses the internet |
 | `Snapshot.swift` | Drawing one view to a file for checking a layout, without acting as another copy of the app |
 | `PanelView.swift` | The panel |
 | `MonitorView.swift` | The monitor window and its tabs; each tab has its file (`NetworkView`, `ConsoleView`, `ScreenView`, `DefaultsView`, `FlowsView`, `AppInfoView`) |

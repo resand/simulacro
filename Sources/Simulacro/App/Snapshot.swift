@@ -4,7 +4,7 @@ import AppKit
 /// and exits. The glass does not show in that image, nor do scroll views in a side column: it is for checking layout.
 ///
 /// `SIMULACRO_SNAPSHOT_VIEW` chooses the view; without it, the panel:
-/// - `notices`: the panel with a note and an error. `design`: the measuring window. `news`: what changed in each version. `device`: the panel as it is for a physical device.
+/// - `notices`: the panel with a note and an error. `design`: the measuring window. `news`: what changed in each version (`news:<version>`: as after an update). `update:<step>`: the window of a new version, without asking GitHub. `device`: the panel as it is for a physical device.
 /// - `monitor:<tab>`: a tab of the monitor. `monitor:flows:<name or path>` opens that flow,
 ///   `monitor:activity:<kind>` selects the latest row of that kind, `monitor:compare` compares with the run before.
 ///   `monitor:requests:<part of a URL>` selects that request and `monitor:decrypt:<part>` opens its sheet to decrypt.
@@ -57,7 +57,24 @@ extension AppDelegate {
                 model.dropNote = L("panel.drop.done_one") + ". " + L("panel.drop.in_files")
                 model.error = String(format: L("panel.drop.refused"), "IMG_0008.JPEG")
             }
-        case "news": model.showNews()
+        case "news": model.showNews(words.count > 1 ? Changelog.bundled.filter { $0.id == words[1] } : [])
+        case "update":
+            // With the notes of the version in use: nothing is asked of GitHub.
+            let notes =
+                String(
+                    decoding: (Bundle.main.url(forResource: "CHANGELOG", withExtension: "md").flatMap { try? Data(contentsOf: $0) })
+                        ?? Data(),
+                    as: UTF8.self
+                )
+                .components(separatedBy: "## [\(Version.short)]").last?.components(separatedBy: "\n## [").first ?? ""
+            model.updater.release = Update.Release(version: "9.9.9", notes: notes, size: 5_560_325)
+            let steps: [String: Updater.Step] = [
+                "checking": .checking, "current": .current, "downloading": .downloading(3_200_000), "verifying": .verifying,
+                "failed": .failed(Update.Problem(key: "update.cannot_write", detail: "/Applications")),
+            ]
+            model.updater.official = words.last != "built"
+            model.updater.step = steps[words.last ?? ""] ?? .available
+            model.showUpdate()
         case "design": model.showDesign()  // opened now so it has loaded by the time it is drawn
         case "monitor":
             let tab = words.count > 1 ? words[1] : ""
@@ -85,7 +102,8 @@ extension AppDelegate {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + (model.target.isEmpty ? 4 : 9)) { [self] in  // a device takes longer to answer
             let window =
-                model.newsWindow ?? model.designWindow ?? model.monitorWindow?.attachedSheet ?? model.monitorWindow ?? model.shownSettings
+                model.newsWindow ?? model.updateWindow ?? model.designWindow ?? model.monitorWindow?.attachedSheet ?? model.monitorWindow
+                ?? model.shownSettings
             let shown = window?.contentView ?? panel.contentView
             guard let view = shown, let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { exit(1) }
             view.cacheDisplay(in: view.bounds, to: bitmap)

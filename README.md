@@ -17,7 +17,7 @@ Debugging an iOS app in the simulator usually means juggling separate tools: a p
 - **Repeat what you did:** record a flow as text, edit it on a board and run it again.
 - **Use it from a script or an agent:** the same tools as a command and as a local MCP server.
 
-Everything stays on your Mac: no account, no telemetry, no open ports.
+Everything stays on your Mac: no account, no telemetry, no open ports. The internet is used only when you ask for updates.
 
 **Contents:** [Install](#install-and-open) · [Panel](#the-panel) · [Connecting an app](#connecting-an-app) · [Monitor](#monitor) · [Flows](#flows) · [Command](#command-for-scripts-and-agents) · [Agents](#agents-mcp) · [Limits](#known-limits) · [Development](#development)
 
@@ -334,7 +334,17 @@ A build from the [releases page](https://github.com/resand/simulacro/releases) i
 
 **Move it to Applications before opening it.** macOS runs a downloaded app that was never moved from a temporary folder that changes on every launch, so a path taken from there (the terminal command's link, the line you register in an agent) would stop working. Settings says so when it happens, instead of offering that path.
 
-Nothing else is needed: Simulacro asks for no administrator rights (only the optional `simulacro` terminal command does, to write its link in `/usr/local/bin`) and opens no network connection.
+Nothing else is needed: Simulacro asks for no administrator rights (only the optional `simulacro` terminal command does, to write its link in `/usr/local/bin`) and opens no network connection until you check for updates.
+
+### Updating
+
+**Check for Updates…**, in the menu bar menu and in **Settings ▸ About**, asks GitHub for the latest release and shows what it brings. **Update and Reopen** downloads it, replaces Simulacro in the folder it is in, puts the one you had in the Trash and opens the new one on what changed. Your sessions, flows and settings are not inside the app and stay as they are.
+
+- **Only when you ask.** Simulacro never looks by itself. GitHub sees what it sees of any download, your IP address, and the name "Simulacro"; nothing about you, your apps or your version is sent.
+- **Checked before anything is replaced:** the file is the one GitHub announced (SHA-256), is signed by the same developer, is notarized by Apple and is newer than yours. If something is not right, the one you have stays.
+- **No administrator password.** In a folder you cannot write to, it says so and opens the download page.
+- **A copy you built yourself** is told about the new version and never replaced.
+- 0.2.0 and earlier do not have this: download the next one by hand.
 
 How it is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

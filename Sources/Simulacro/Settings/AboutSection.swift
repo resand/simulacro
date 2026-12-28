@@ -15,7 +15,12 @@ struct AboutSection: View {
             }
         }
         Section {
-            LabeledContent("about.version") { Text(verbatim: Version.number).textSelection(.enabled) }
+            LabeledContent("about.version") {
+                HStack {
+                    Text(verbatim: Version.number).textSelection(.enabled)
+                    Button("update.menu") { model.checkForUpdates() }
+                }
+            }
             if let built = Version.built {
                 LabeledContent("about.built") { Text(built, format: .dateTime.day().month().year().hour().minute()) }
             }
