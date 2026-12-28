@@ -1107,6 +1107,7 @@ void SMCNetworkInstall(void);     // Network.m
 void SMCImagePickerInstall(void); // ImagePicker.m
 void SMCWebInstall(void);         // Web.m
 void SMCEventsInstall(void);      // Events.m
+void SMCHangsInstall(void);       // Hangs.m
 void SMCSessionLogInstall(void);  // SessionLog.m
 void SMCSystemLogInstall(void);   // SystemLog.m
 void SMCAppearanceInstall(void);  // Appearance.m
@@ -1125,6 +1126,7 @@ __attribute__((constructor)) static void SMCInstall(void) {
     SMCImagePickerInstall();
     SMCWebInstall();
     SMCEventsInstall();
+    SMCHangsInstall();
     SMCFlutterInstall();
     gLock = [NSObject new];
     gSessions = [NSHashTable weakObjectsHashTable];

@@ -18,8 +18,8 @@ slice() {
     -framework CoreVideo -framework CoreGraphics -framework QuartzCore -framework Foundation -framework WebKit -framework OSLog -framework Security \
     -Wl,-U,_ccgcm_init -Wl,-U,_ccchacha20poly1305_init \
     -Wl,-sectcreate,__TEXT,__smc_webjs,Web.js \
-    Camera.m Movie.m Network.m ImagePicker.m Web.m SessionLog.m SystemLog.m Appearance.m Inspector.m Agent.m WebSocket.m Recorder.m Touch.m Runtime.m Events.m Keys.m \
-    Flutter/Flutter.m Flutter/Dart.m Flutter/Widgets.m Flutter/Typing.m Flutter/Sockets.m \
+    Camera.m Movie.m Network.m ImagePicker.m Web.m SessionLog.m SystemLog.m Appearance.m Inspector.m Agent.m WebSocket.m Recorder.m Touch.m Runtime.m Events.m Keys.m Memory.m Hangs.m \
+    Flutter/Flutter.m Flutter/Dart.m Flutter/Widgets.m Flutter/Alive.m Flutter/Typing.m Flutter/Sockets.m \
     "../.build/SimulacroReflect-$1.o" -L "$SDK/usr/lib/swift" -L "$TOOLCHAIN/lib/swift/iphonesimulator" -o "$OUT.$1"
 }
 slice arm64 &

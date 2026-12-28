@@ -101,6 +101,7 @@ extension CLI {
           simulacro defaults set <key> <type> <value>   type: string, bool, int, real or json
           simulacro defaults remove <key>
           simulacro shake                    Shake gesture in the connected app
+          simulacro leaks [--objects]        What should not be in memory: closed screens and leaked types (exit code 2)
           simulacro memory                   Low-memory warning in the connected app
           simulacro explain <code>           What an error code means: "NSURLErrorDomain -1009", "-1009", "OSStatus -25300"
           simulacro info [bundle id]         What an installed app is: version, architectures, sizes, capabilities, frameworks

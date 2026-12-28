@@ -18,6 +18,7 @@ BOOL SMCIsOwn(const char *image); // Inspector.m
 void SMCTargetAt(id object, UIWindow *window, CGPoint point, NSInteger depth, BOOL named, id __strong *best, CGFloat *area); // Recorder.m
 NSInteger SMCIndexOf(UIWindow *window, NSString *identifier, NSString *label, id element); // Agent.m
 void SMCRecordReturn(void); // Recorder.m
+void SMCMemoryScreen(__unsafe_unretained UIViewController *controller, BOOL shown); // Memory.m
 
 static NSString *SMCShort(NSString *text, NSUInteger limit) {
     text = [text stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
@@ -25,8 +26,8 @@ static NSString *SMCShort(NSString *text, NSUInteger limit) {
 }
 
 /// Main thread only. Data, not sentences: the Mac puts the words, in the reader's language. `more` adds fields of a
-/// kind (`id`, `x`, `y`, `secure`).
-static void SMCNoteEventAt(NSString *kind, NSString *title, NSString *detail, NSDictionary *more, NSTimeInterval time) {
+/// kind (`id`, `x`, `y`, `secure`). Also Hangs.m.
+void SMCNoteEventAt(NSString *kind, NSString *title, NSString *detail, NSDictionary *more, NSTimeInterval time) {
     static NSInteger count;
     if (++count > 5000) return; // ponytail: a run with more events than this keeps its first 5000; raise it if real runs hit it
     NSMutableDictionary *event = [@{@"kind": kind, @"title": SMCShort(title ?: @"", 200), @"detail": SMCShort(detail ?: @"", 300)} mutableCopy];
@@ -146,7 +147,7 @@ static UIView *SMCHostingView(UIView *view, NSInteger depth) {
 }
 
 /// The app's SwiftUI view the controller shows, as the name of its type; "" for a UIKit screen.
-static NSString *SMCRootViewType(UIViewController *front) {
+NSString *SMCRootViewType(UIViewController *front) { // also Memory.m
     for (Class each = front.class; each; each = class_getSuperclass(each))
         if ([NSStringFromClass(each) containsString:@"HostingController"]) return SMCSwiftRootViewType(front);
     // A plain system controller that only holds SwiftUI content. Not a controller of the app: that one is the screen,
@@ -238,10 +239,12 @@ static void (*gDidAppear)(__unsafe_unretained id, SEL, BOOL);
 static void (*gDidDisappear)(__unsafe_unretained id, SEL, BOOL);
 static void SMCDidAppear(__unsafe_unretained id self, SEL _cmd, BOOL animated) {
     gDidAppear(self, _cmd, animated);
+    SMCMemoryScreen(self, YES);
     SMCScreenMayHaveChanged();
 }
 static void SMCDidDisappear(__unsafe_unretained id self, SEL _cmd, BOOL animated) { // a sheet that closes: what was under it never "appears" again
     gDidDisappear(self, _cmd, animated);
+    SMCMemoryScreen(self, NO);
     SMCScreenMayHaveChanged();
 }
 

@@ -573,7 +573,7 @@ struct PanelView: View {
                                 wide("panel.services_all", "checkmark.circle") { model.servicesDraft = [] }
                             }
                             wide("panel.services_apply", "arrow.triangle.2.circlepath") { model.applyServices(off: off) }
-                                .disabled(off == model.servicesOff || !model.busy.isEmpty)
+                                .disabled((off == model.servicesOff && !model.servicesFailed) || !model.busy.isEmpty)
                         }
                         Block("panel.maintenance", "wrench.and.screwdriver", open: false) {
                             wide("panel.reset_keychain", "key.slash") { model.resetKeychain() }
@@ -657,6 +657,10 @@ struct PanelView: View {
                                     Image(systemName: "checkmark.circle")
                                 }
                                 .font(.caption).foregroundStyle(.secondary)
+                            }
+                            if model.permissionClosed {
+                                Text("panel.permission_closed").font(.caption).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         Block("Push", "bell.badge", open: false) {

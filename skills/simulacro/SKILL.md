@@ -50,6 +50,7 @@ hold `tap`, `type`, `swipe`, `wait`, `expect` and `relaunch` steps, and is a nam
 | `wait <id>` · `wait --label <text>` | Blocks until the element exists; `--gone`, until it does not |
 | `expect <part of the URL> [--status 200\|2xx] [--method M]` | Waits for the answer to a request and fails if it is not that one. In a flow, a request made since the last step that acted: put it after the tap that causes it |
 | `inspect <x> <y>` | View, controller, actions and the source file and line (debug builds) |
+| `leaks [--objects]` | Closed screens still in memory (in Flutter, closed widgets and what holds each) and leaked types of the app; exit code 2 when there are any. Open and close a screen a few times first |
 | `audit` | Accessibility issues of the screen; exit code 2 when there are any |
 | `requests [--errors] [--filter text] [--last n]` · `request <n>` | Network requests; one in full as JSON |
 | `crash [--session n]` | If the app closed on its own: the reason, the file and line in its code, and the stack |

@@ -126,6 +126,7 @@ extension PanelModel {
             error = L("panel.injected_library_missing")
             return
         }
+        launched = (app, language, zone)
         actOnApp({ ["launch", "--terminate-running-process", "booted", $0] + arguments }, environment: environment)
     }
 

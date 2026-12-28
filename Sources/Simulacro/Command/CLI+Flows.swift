@@ -296,7 +296,7 @@ extension CLI {
             if let shots, reached {
                 var shot = FlowMap.Shot(text: step.text, image: String(format: "%03d.png", map.shots.count))
                 if command == "tap" {
-                    let numbers = filled.dropFirst().compactMap { Double($0) }
+                    let numbers = Call(filled).positional.compactMap { Double($0) }  // not the seconds of `--hold`
                     if let target = target(filled) {
                         let frame = find(identifier: target.identifier, label: target.label, timeout: "1")?.frame
                         if let center = frame.flatMap(FlowMap.center) { (shot.x, shot.y) = (center.x, center.y) }
@@ -317,8 +317,9 @@ extension CLI {
                     details[shot.image] = .init(at: Date().timeIntervalSince1970, elements: screen?.elements ?? [])
                 }
             }
-            // What only looks does not move the mark: two `expect` in a row are about the same tap.
-            if !["wait", "expect", "flow"].contains(command) { Self.acted = Date().timeIntervalSince1970 }
+            // What only looks does not move the mark: a `screenshot` between a tap and its `expect` leaves it at the tap.
+            if Self.acting.contains(command) { Self.acted = Date().timeIntervalSince1970 }
+            Self.flowApp = bundle ?? app ?? Self.flowApp
             if !reached || run(command == "flow" ? filled + passed(values) : filled) != 0 {
                 let shot = FileManager.default.temporaryDirectory.appendingPathComponent("simulacro-flow-line-\(step.line).png")
                 let saved = tool("simctl", ["io", "booted", "screenshot", shot.path], quiet: true) == 0
@@ -410,7 +411,12 @@ extension CLI {
         var index = 1
         while index < words.count {
             if words[index] == "--label", index + 1 < words.count { return (nil, words[index + 1]) }
-            if words[index].hasPrefix("--") { index += 1 } else { plain.append(words[index]) }
+            if Call.flags.contains(words[index]) {
+            } else if words[index].hasPrefix("--") {
+                index += 1
+            } else {
+                plain.append(words[index])
+            }
             index += 1
         }
         return plain.count == 1 ? (plain[0], nil) : nil

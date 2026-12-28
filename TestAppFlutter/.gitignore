@@ -1,0 +1,6 @@
+# What Flutter generates, the ios folder included: build.sh makes it again.
+/*
+!/.gitignore
+!/build.sh
+!/lib/
+!/pubspec.yaml

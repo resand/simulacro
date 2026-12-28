@@ -9,7 +9,7 @@ macOS 26 and Xcode 27. No external dependencies.
 ./run.sh      # builds, assembles .build/Simulacro.app and opens it
 ```
 
-`TestApp/` is a minimal iOS app for testing each feature in the simulator without depending on a real app: `TestApp/build.sh` builds and installs it.
+`TestApp/` is a minimal iOS app for testing each feature in the simulator without depending on a real app: `TestApp/build.sh` builds and installs it. `TestAppFlutter/` is the same for what a Flutter app does its own way (it needs Flutter installed). Both have leaks and freezes on purpose, next to screens that have none, to check the Memory tab.
 
 ## Where everything is
 
@@ -48,7 +48,7 @@ macOS 26 and Xcode 27. No external dependencies.
 - **The injected library must never take the app down.** It runs inside someone else's process: guard every private selector or key (`respondsToSelector:`, `@try`), never put a value that may be `nil` into a literal, bound every file read, and never block the main thread. A feature that cannot work turns itself off.
 - **Swift 6 language mode:** a data race does not compile. State lives on the main actor; send plain `Sendable` values across threads. Do not quiet a warning with `nonisolated(unsafe)` or `@unchecked Sendable`.
 - **Formatting is automatic:** `swift format -i -r Sources Tests TestApp Package.swift` (rules in `.swift-format`). `./check.sh` fails on anything the formatter would change. It covers Swift only; in `Injected/` follow the style of the file you touch.
-- **Verify the library in TestApp without touching the screen:** `echo testapp://photo > /tmp/testapp-open` runs the same shortcut as the link. When checking for a crash, compare the process id before and after and count the reports in `~/Library/Logs/DiagnosticReports`.
+- **Verify the library in TestApp without touching the screen:** `echo testapp://photo > /tmp/testapp-open` runs the same shortcut as the link; in `TestAppFlutter/` it is `echo all > /tmp/testapp-flutter-open`. When checking for a crash, compare the process id before and after and count the reports in `~/Library/Logs/DiagnosticReports`.
 
 ## Changelog and versions
 

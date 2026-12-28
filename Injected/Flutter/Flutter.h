@@ -5,6 +5,7 @@
 // - Dart.m: the Dart VM service, the debugging connection every debug build already opens on this Mac's loopback. The
 //   library only asks it questions, it opens nothing. The requests of Dart's HttpClient (http, dio…) and slow animations;
 // - Widgets.m: the file and line of what is on screen;
+// - Alive.m: the objects of Dart, and the widgets that are gone and something still holds;
 // - Typing.m: what is typed, which goes through a hidden view of Flutter's and not a UITextField;
 // - Sockets.m: the simulated network, on the connections Dart starts.
 //
@@ -23,6 +24,10 @@ BOOL SMCFlutterScroll(id element, UIAccessibilityScrollDirection direction);
 /// Where in the app's Dart code is the screen with that title, and what says `label` on it (it first, then what holds
 /// it). `done` runs on the main thread, with nil where the app was not built to say it (`flutter run` and Xcode do).
 void SMCFlutterCode(NSString *title, NSString *label, void (^done)(NSDictionary *screen, NSArray *widgets));
+/// How many objects of the app's Dart classes there are, and the states that were disposed of and are still held, with
+/// what holds each. `done` runs on the main thread, with nil if Dart does not answer. NO in an app without it.
+/// With `why`, names of classes: instead, what holds the last object of each.
+BOOL SMCFlutterMemory(NSArray *why, void (^done)(NSDictionary *found));
 
 // Between these files.
 void SMCPauseAtStart(void);

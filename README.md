@@ -94,6 +94,8 @@ Simulacro tells which one an app is by itself (the panel says **Flutter** under 
 | Flows: record, replay, `tap`, `type`, `swipe` | Yes | Yes, for what Flutter's semantics name |
 | From a tap to its file and line | Yes | The widget, in builds made by `flutter run` or Xcode |
 | Slow animations, show touches | Yes | Yes |
+| Memory: closed screens, what grows, the stack | Yes | Yes, with what holds each thing |
+| Find leaks | Yes | Only its native part: Dart frees what nothing reaches |
 | WebSocket messages | `URLSessionWebSocketTask` | No |
 | User defaults and databases | Yes | Yes (`shared_preferences` keys start with `flutter.`) |
 | Simulated camera | Yes | Yes: tried with `camera` (photos, frames and recording), `mobile_scanner`, `image_picker` (photos and movies) and a channel of the app over VisionKit |
@@ -109,6 +111,16 @@ With the connection code, put it before `super.application(…)` in `AppDelegate
 **Activity**: everything the run did, in the order it happened and under the screen it happened on: screens, your taps and typing (the name of the element, never the text), requests, logs, WebSocket messages, what you sent from the panel, the app going to the background, and a crash if it ends in one. Filter by kind, search, open any row for its detail, and copy the whole thing as text for an agent. Nothing is added to the app's code for this. By default ordinary logs fold into one line per run, pauses are said, each screen shows how much happened on it and links to its file when it can be found, a log opens with the lines around it, and selecting a tap marks what followed it. Each screen says how long you stayed on it and about how long it took to be ready (from the tap that opened it to its last request), and keeps a picture of itself while you look at the run (in memory only). **New flow** writes a flow from a stretch of what you did: the taps, swipes and text entries between two moments, with the typed text left as a value to fill in. **Mark this moment** (the bookmark, the menu bar or ⌃⌥⌘B) leaves a numbered mark in the run while you use the app: right-click it to copy what came after it or to cut a flow by it. The session menu has **Compare with**, which puts two runs of the app side by side: what fails now, what is new or gone, what answers differently or slower.
 
 **Crashes**: when a connected app crashes, the monitor says what happened and opens the line of your code where it did, with the stack one click away.
+
+**Freezes**: when the app stops answering for over half a second, a row of Activity says for how long and in which function, with its file. In Dart code, only that it froze.
+
+**Memory**: what should not be there any more. Do something several times, press **Refresh**, and look at:
+
+- the **closed screens** still in memory, with their file (in Flutter, the closed widgets and what holds each one: a timer, a subscription, a listener);
+- **what grows** since you pressed **Compare from here**: objects that pile up, and screens pushed one over another and never popped, in UIKit, SwiftUI and Flutter;
+- **Find leaks**: objects of native code nothing reaches any more, such as two that hold each other or one kept by its own closure, with the property that does it.
+
+In native code it says what grows, not who holds it. An app built with Thread or Address Sanitizer cannot be looked into: turn it off in the scheme and build it again.
 
 **Network**: every `URLSession` request (and Dart's, in a Flutter app) with its status, duration, bodies, parameters and headers; filter by URL, method and errors; copy as cURL. **Logs**: what the app prints (`print`, `NSLog`, `Logger`), the console of its web views and, if you want, the messages from Apple frameworks.
 
@@ -178,6 +190,7 @@ simulacro help
 | `swipe up\|down\|left\|right [x y]` | Scrolls |
 | `wait <id>` / `wait --label <text>` | Waits until an element is on screen, or with `--gone` until it is not |
 | `expect <part of the URL> [--status 200\|2xx] [--method M]` | Waits for the answer to a request and fails if it is not that one (any that is not an error, if no status is given). In a flow it looks at what the app asked since the last tap, typing or swipe |
+| `leaks [--objects]` | What should not be in the app's memory: closed screens that are still there (in Flutter, closed widgets and what holds each) and leaked types; `--objects` adds how many there are of each class |
 | `audit` | Accessibility check of the screen: missing labels, small touch targets, repeated names |
 | `defaults`, `defaults set <key> <type> <value>`, `defaults remove <key>` | The connected app's user defaults, live |
 | `explain <code>` | What an error code means |
@@ -285,7 +298,7 @@ In SwiftUI, actions are unnamed closures and there is no class per control: you 
 - **Light simulator (panel ▸ Simulator):** choose which services of iOS the simulator starts with: Siri, Health, Home, Apple Watch, Game Center, Screen Time, iCloud and others. Fewer of them take less memory. **Light** turns off all but iCloud; **Apply and restart** restarts the simulator, which keeps its apps and remembers the choice. An app that uses HealthKit, for one, needs Health on. Tried on iOS 27.0.
 - **Recordings:** the frame, background and proportion chosen for screenshots apply to videos too. The "saved" row of the panel can be dragged into another app, and **Trim** opens the system's trimming bar for a video.
 - **Edit & Resend (monitor):** change a request's method, URL, headers or body and have the connected app send it again. WebSocket messages of the app show in the Logs tab with origin `websocket <url>`.
-- **Monitor keys:** ⌘1 to ⌘7 choose a tab; ⌘0 folds the list on the left (Network, Flows) and ⌥⌘0 the details on the right (Activity, Flows).
+- **Monitor keys:** ⌘1 to ⌘8 choose a tab; ⌘0 folds the list on the left (Network, Flows) and ⌥⌘0 the details on the right (Activity, Flows).
 - **Menu bar and shortcuts:** hide or show the panel, pick the target, install and open a simulator build Xcode left in DerivedData. Global shortcuts (⌃⌥⌘S screenshot, R record, M monitor, P panel, B mark this moment) can be turned off in Settings ▸ General.
 
 ## Known limits

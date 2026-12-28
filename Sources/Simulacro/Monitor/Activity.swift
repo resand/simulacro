@@ -4,7 +4,7 @@ import Foundation
 /// the app coming and going, and what was sent from the panel. Requests and logs have their own lines.
 struct EventEntry: Identifiable, Decodable {
     struct Event: Decodable {
-        /// Fixed id: screen, tap, swipe, typing, launch, active, inactive, background, foreground, memory, terminate, action.
+        /// Fixed id: screen, tap, swipe, typing, launch, active, inactive, background, foreground, memory, terminate, hang, action.
         let kind: String
         let title: String
         let detail: String?
@@ -29,6 +29,8 @@ struct EventEntry: Identifiable, Decodable {
         var top: String?
         /// The chosen item of the bar at the bottom of the screen: the section it belongs to.
         var selected: String?
+        /// Of a freeze: how long the app did not answer, in milliseconds. Its `refs` are what it was doing, innermost first.
+        var ms: Int?
     }
     let id = UUID()
     let app: String, time: Double, event: Event
@@ -60,7 +62,7 @@ enum Activity {
         /// Of a tap or a swipe: where the finger was, "253, 421". Kept out of `detail`: a row does not need it, the
         /// detail, the search and what is copied do.
         var point = ""
-        /// Of a request: the seconds it took. `time` is when it started.
+        /// Of a request or a freeze: the seconds it took. `time` is when it started.
         var took = 0.0
         /// Of a mark: which one it is in the run, from 1.
         var number = 0
@@ -275,14 +277,34 @@ enum Activity {
     static let kinds: [(id: String, symbol: String)] = [
         ("screen", "rectangle.portrait"), ("touch", "hand.tap"), ("request", "arrow.up.arrow.down"), ("log", "text.alignleft"),
         ("web", "globe"), ("socket", "point.3.connected.trianglepath.dotted"), ("action", "wand.and.sparkles"),
-        ("life", "power"), ("crash", "exclamationmark.octagon.fill"), ("mark", "bookmark.fill"),
+        ("life", "power"), ("hang", "hourglass"), ("crash", "exclamationmark.octagon.fill"), ("mark", "bookmark.fill"),
     ]
+    /// What the app was doing when it froze: its own functions, without what the compiler or Flutter's engine put in between.
+    static func freeze(_ refs: [CodeRef]) -> [CodeRef] {
+        refs.filter {
+            !$0.name.isEmpty && !$0.name.contains(" thunk ") && $0.name != "main" && $0.image?.contains("/Flutter.framework/") != true
+        }
+    }
+
+    /// `closure #1 () -> () in Shop.Cart.load(id: Swift.Int) -> ()` → `Cart.load`: a Swift function as its author calls it.
+    static func function(_ name: String) -> String {
+        guard !name.hasPrefix("-["), !name.hasPrefix("+[") else { return name }
+        var plain = Source.plain(name).replacing(/\(extension in [^)]*\):/, with: "")
+        if let last = plain.range(of: " in ", options: .backwards), plain.contains("closure #") {
+            plain = String(plain[last.upperBound...])
+        }
+        plain = plain.replacing(/^(@objc |static |specialized |async |merged )+/, with: "")
+        plain = String(plain.prefix { $0 != "(" && $0 != "<" && $0 != " " }).replacing(/\.(getter|setter|modify|read)$/, with: "")
+        let parts = plain.split(separator: ".")
+        return parts.count > 2 ? parts.dropFirst().joined(separator: ".") : plain
+    }
+
     static func symbol(_ kind: String) -> String { kinds.first { $0.id == kind }?.symbol ?? "circle" }
 
     /// The filter kind of an event line.
     static func kind(ofEvent event: String) -> String {
         switch event {
-        case "screen", "action", "mark": event
+        case "screen", "action", "mark", "hang": event
         case "tap", "swipe", "typing", "return": "touch"
         default: "life"
         }
@@ -355,14 +377,15 @@ enum Activity {
             case "swipe": detail = ""
             case "mark": text = names["\(entry.time)"] ?? text
             case "typing", "return": text = id.isEmpty ? event.title : id
+            case "hang": text = freeze(event.refs ?? []).first.map { function($0.name) } ?? ""
             default: break
             }
             all.append(
                 Item(
                     id: entry.id, time: entry.time, kind: kind(ofEvent: event.kind), what: event.kind, text: text, detail: detail,
-                    notes: event.secure == true ? ["secure"] : [], refs: event.refs ?? [],
+                    notes: event.secure == true ? ["secure"] : [], refs: event.kind == "hang" ? freeze(event.refs ?? []) : event.refs ?? [],
                     // Not twice: a tap on something with no label and no identifier is called by its point.
-                    point: ["tap", "swipe"].contains(event.kind) && text != point ? point : ""))
+                    point: ["tap", "swipe"].contains(event.kind) && text != point ? point : "", took: Double(event.ms ?? 0) / 1000))
         }
         if let crash {
             all.append(
@@ -487,6 +510,7 @@ enum Activity {
         case "memory": "Memory warning"
         case "terminate": "The app was closed"
         case "crash": "The app crashed: \(item.text)"
+        case "hang": "The app froze for \(FlowRunBar.duration(item.took))" + (item.text.isEmpty ? "" : " in \(item.text)")
         case "action": "From Simulacro: \(item.text)"
         case "mark": "Mark \(item.number)" + (item.text.isEmpty ? "" : ": \(item.text)")
         case "screen": item.text.isEmpty ? "Untitled screen" : item.text

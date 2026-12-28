@@ -96,6 +96,7 @@ struct ContentView: View {
                     row("Coordinates", place.text)
                     Button("Read location") { place.start() }
                 }
+                LeakSection()
                 Section("Push") {
                     row("Permission", pushes.permission)
                     row("Last", pushes.last)
@@ -172,6 +173,8 @@ struct ContentView: View {
         case "web": browsing = true
         case "nav": pushed = true
         case "map": mapped = true
+        case "leak":  // testapp://leak?all, or one of Leak's
+            if url.query == "all" { Task { await Leak.runAll() } } else { Leak(rawValue: url.query ?? "")?.run() }
         case "route": route = Route(rawValue: url.query ?? "")  // testapp://route?orders, profile, erased
         case "back":
             pushed = false

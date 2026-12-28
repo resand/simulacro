@@ -7,7 +7,7 @@ Simulacro is two programs that talk through files:
 | The Mac app (panel, monitor, settings, command line) | `Sources/Simulacro/` | Swift, SwiftUI | macOS, as a menu bar app |
 | The injected library | `Injected/` | Objective-C | Inside each connected app, in the iOS simulator |
 
-`TestApp/` is a minimal iOS app used only to verify the library. `Tests/` holds the unit tests of the Mac app.
+`TestApp/` (native) and `TestAppFlutter/` are minimal iOS apps used only to verify the library. `Tests/` holds the unit tests of the Mac app.
 
 ## The Mac app
 
@@ -79,6 +79,8 @@ It is loaded into an app in one of two ways: `DYLD_INSERT_LIBRARIES` when the pa
 | `Events.m` | For the Activity tab: the screen in view after each `viewDidAppear:`/`viewDidDisappear:`, taps and swipes (seen in `sendEvent:`), typing (that it happened, not the text) and the app's state notifications |
 | `SystemLog.m` | `os_log` / `Logger` messages, read from the process's own `OSLogStore` |
 | `Appearance.m` | Forces light/dark when the simulator does not apply it |
+| `Memory.m` | What is alive: objects of each class of the app, and the screens that were closed and are still there |
+| `Hangs.m` | A thread that notices when the main one stops answering, and what it was doing |
 | `Inspector.m` | Commands from the Mac: shake, memory warning, describe the screen, inspect a point |
 | `Agent.m` | Commands with a payload: tap, type, swipe (through public API, no synthetic touches), read and write user defaults, send a request again; dots under touches |
 | `Touch.m` | A real tap, for what only answers to a gesture: a digitizer event put in the app's own event queue (private calls, each looked up before use). The fallback of `tap` when there is no control action or accessibility activation |
@@ -97,6 +99,7 @@ each kind, for the panel, Settings and the command alike.
 | `Flutter.m` | Finds the engine, turns its semantics tree on (the names of what is on screen) and scrolls through it |
 | `Dart.m` | Asks the Dart VM service, which every debug build already has on the Mac's loopback, for the HTTP profile; slow animations (`timeDilation`). Opens no port. The app is started paused for some tenths of a second, so the requests of its launch are kept; if one never went on, the next launch is not paused |
 | `Widgets.m` | File and line of the widgets on screen, from the tree Flutter keeps for its own inspector |
+| `Alive.m` | How many objects of the app's Dart classes there are, and which `State`s were disposed of and are still held, by what. Asked of the Dart VM service after collecting garbage. The packages that are neither Flutter's nor downloaded are the app's; what Flutter holds itself (the last text field used) is left out |
 | `Typing.m` | Text goes through one hidden `FlutterTextInputView` for every field: which field it is, and whether it hides its text, comes from the semantics tree |
 | `Sockets.m` | The simulated network: `connect` and three more calls are interposed, only for those made by Flutter's engine. A slow connection is one end of a `socketpair`, with two threads that carry it at the speed asked. Interposing only takes effect in a library loaded at launch, so not with the connection code |
 
@@ -168,7 +171,8 @@ and the first `screen` of a run adds `images`, the app's binaries, so a type can
 by name.
 Event kinds are fixed ids: `screen` (title = navigation title, detail = controller type), `tap`, `swipe`,
 `typing`, `return` (the name of what was touched or typed in, never the text), `launch`, `active`, `inactive`,
-`background`, `foreground`, `memory`, `terminate`, written by `Events.m`; and the three the Mac itself appends
+`background`, `foreground`, `memory`, `terminate`, written by `Events.m`; `hang`, written by `Hangs.m` when the main
+thread gave no sign of life for over half a second (`ms`, and in `refs` what it was doing, innermost first); and the three the Mac itself appends
 (one `O_APPEND` write each): `action`, for what was sent from the panel, `rename`, the name given later to the mark of the time in its detail, and `mark`, a place the person or an
 agent pointed at (title = its optional text; numbered when shown). A reader skips the lines it does not
 know. Sessions are written even when Simulacro is closed.
@@ -200,4 +204,5 @@ or exported files is fixed English, so that it reads the same on every Mac.
   the library without touching the screen. When checking for crashes compare the process id and count the crash reports:
   `simctl openurl` relaunches a crashed app, so "a process exists" proves nothing.
 
+- `objects` (`Injected/Memory.m`): answers in `/tmp/simulacro-result.json` with `memory`, `pid`, `objects` (`{name, count, bytes}` for each class of the app's own binaries with something alive) and `screens` (`{name, title, ago}`, closed and still there), and `sanitizer` when the app was built with one: its malloc cannot be gone through, so `objects` is empty. In a Flutter app `Flutter/Alive.m` adds Dart's (`dart`), and each screen says what holds it (`kept`) and where it is written (`file`, `line`). `stack` is how many screens the deepest navigation has (UIKit, SwiftUI or Flutter). With `why`, a list of Dart classes, each comes with what holds its last object. `Memory.search` then asks Apple's `leaks` about that `pid`.
 - `runtime` (`Injected/Runtime.m`): answers in `/tmp/simulacro-result.json` with how the app is running (memory, threads, start and first-active times, loaded libraries, launch arguments and environment, region, permissions held). Read-only; the Info tab and `simulacro info` ask for it.

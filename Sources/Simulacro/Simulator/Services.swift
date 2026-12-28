@@ -116,9 +116,11 @@ extension PanelModel {
             // An empty answer is a simulator that did not reply, not one with everything on.
             guard !printed.isEmpty, Services.changes(from: printed, off: wanted).isEmpty else {
                 error = L("panel.services_failed")
+                servicesFailed = true
                 return readServices()
             }
             servicesDraft = nil
+            servicesFailed = false
             servicesOff = wanted
             servicesCheck = nil  // until it is read again after the restart
             reboot(id)

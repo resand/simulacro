@@ -92,6 +92,7 @@ struct WhatsNewView: View {
     ]
     static let areas = [
         "Flutter": ("news.area.flutter", "bird"), "Activity": ("news.area.activity", "clock.arrow.circlepath"),
+        "Memory": ("news.area.memory", "memorychip"),
         "Network": ("news.area.network", "arrow.up.arrow.down"), "Inspector": ("news.area.inspector", "viewfinder"),
         "Data": ("news.area.data", "cylinder.split.1x2"), "Flows": ("news.area.flows", "point.topleft.down.to.point.bottomright.curvepath"),
         "Captures": ("news.area.captures", "camera"), "Simulator": ("news.area.simulator", "iphone"),

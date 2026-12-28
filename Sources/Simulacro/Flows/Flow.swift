@@ -238,8 +238,9 @@ enum Flow {
             let point = "\(Int(step.x ?? 0)) \(Int(step.y ?? 0))"
             switch step.do {
             case "tap":
+                // Ten seconds is the most `tap` takes.
                 let which =
-                    ((step.index ?? 0) > 0 ? " --index \(step.index ?? 0)" : "") + (step.hold.map { " --hold \($0)" } ?? "")
+                    ((step.index ?? 0) > 0 ? " --index \(step.index ?? 0)" : "") + (step.hold.map { " --hold \(min($0, 10))" } ?? "")
                     + (step.double == true ? " --double" : "")
                 if let id = step.id, !id.isEmpty {
                     lines.append("tap \(quoted(id))\(which)")
