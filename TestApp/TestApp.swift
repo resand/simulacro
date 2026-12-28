@@ -219,6 +219,35 @@ struct ContentView: View {
                         + "area=\(area) steady=\(steady) intrinsics=\(intrinsics) smooth=\(device.activeFormat.isCenterStageSupported) quick=\(quick)"
                 )
             }
+        case "size":  // waits to be told the size of the picture and asks the input's port, as a face recognition SDK does
+            let session = AVCaptureSession()
+            guard let device = AVCaptureDevice.default(for: .video), let input = try? AVCaptureDeviceInput(device: device) else { return }
+            let output = AVCaptureVideoDataOutput()
+            session.addInput(input)
+            session.addOutput(output)
+            noteGesture("size: waiting")
+            var watch: NSObjectProtocol?
+            watch = NotificationCenter.default.addObserver(
+                forName: AVCaptureInput.Port.formatDescriptionDidChangeNotification, object: nil, queue: .main
+            ) { note in
+                guard let port = note.object as? AVCaptureInput.Port, port.input === input, let format = port.formatDescription else {
+                    return
+                }
+                let size = CMVideoFormatDescriptionGetDimensions(format)
+                let found = input.ports(for: .video, sourceDeviceType: nil, sourceDevicePosition: .unspecified).count
+                let layer = AVCaptureVideoPreviewLayer(sessionWithNoConnection: session)
+                let byHand = AVCaptureConnection(inputPort: port, videoPreviewLayer: layer)
+                noteGesture(
+                    "size=\(size.width)x\(size.height) \(port.mediaType.rawValue) enabled=\(port.isEnabled) ports=\(input.ports.count)/\(found) "
+                        + "connected=\(output.connections.first?.inputPorts.count ?? -1) layer=\(byHand.isActive)")
+                if let watch { NotificationCenter.default.removeObserver(watch) }
+                session.stopRunning()
+            }
+            session.startRunning()
+        case "lying":  // as an iPhone's sensor gives it, and upright once the app asks for it
+            Task { noteGesture("lying " + (await Lying().run())) }
+        case "framed":  // eight seconds of a preview with the default gravity, over an output that asks for no orientation
+            framed()
         case "inputs":  // touches the session's inputs after creation: the fake input used to be freed by then
             noteGesture("inputs=\(camera.session.inputs.count)")
         case "crash":  // the last line before a crash must still reach the real stdout/stderr
@@ -613,6 +642,109 @@ func askVision() -> String {
     return
         "faces=\(ask(VNDetectFaceRectanglesRequest())) landmarks=\(ask(VNDetectFaceLandmarksRequest())) classes=\(ask(VNClassifyImageRequest())) "
         + "text=\(read) \(text.results?.first?.topCandidates(1).first?.string ?? "")"
+}
+
+/// A tall preview in a red frame: an iPhone fills it, with what the app's frames carry.
+@MainActor private func framed() {
+    let session = AVCaptureSession()
+    guard let device = AVCaptureDevice.default(for: .video), let input = try? AVCaptureDeviceInput(device: device),
+        let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first
+    else { return noteGesture("framed: no camera") }
+    session.addInput(input)
+    session.addOutput(AVCaptureVideoDataOutput())
+    let layer = AVCaptureVideoPreviewLayer(session: session)
+    layer.frame = CGRect(x: 60, y: 160, width: 270, height: 480)
+    layer.borderColor = UIColor.red.cgColor
+    layer.borderWidth = 2
+    layer.backgroundColor = UIColor.yellow.cgColor
+    window.layer.addSublayer(layer)
+    session.startRunning()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+        session.stopRunning()
+        layer.removeFromSuperlayer()
+    }
+}
+
+private final class Told: @unchecked Sendable { var yes = false }
+
+/// Where the test image's code has its "up", in the frames of an output that asks for no orientation and of one that does.
+final class Lying: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureMetadataOutputObjectsDelegate, @unchecked Sendable {
+    private let queue = DispatchQueue(label: "testapp.lying")
+    private var frame: CVPixelBuffer?
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        frame = CMSampleBufferGetImageBuffer(sampleBuffer)
+    }
+
+    /// The codes read, with the part of the picture each one takes: those outside what the frames carry must not come.
+    private var codes: [String: String] = [:]
+    func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject], from connection: AVCaptureConnection) {
+        for case let code as AVMetadataMachineReadableCodeObject in objects {
+            codes[code.stringValue ?? "?"] = String(format: "%.2f+%.2f", code.bounds.minX, code.bounds.width)
+        }
+    }
+    private func read() -> String {
+        defer { codes = [:] }
+        return codes.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")
+    }
+
+    func run() async -> String {
+        let session = AVCaptureSession()
+        guard let device = AVCaptureDevice.default(for: .video), let input = try? AVCaptureDeviceInput(device: device) else {
+            return "no camera"
+        }
+        let output = AVCaptureVideoDataOutput()
+        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+        output.setSampleBufferDelegate(self, queue: queue)
+        session.addInput(input)
+        session.addOutput(output)
+        let reader = AVCaptureMetadataOutput()
+        session.addOutput(reader)
+        reader.setMetadataObjectsDelegate(self, queue: queue)
+        reader.metadataObjectTypes = [.qr]
+        session.startRunning()
+        defer { session.stopRunning() }
+        let asked = output.connection(with: .video)?.videoOrientation.rawValue ?? -1
+        try? await Task.sleep(for: .milliseconds(600))
+        let first = queue.sync { up() + " codes " + read() }
+        // What it already says, said to it: nothing changes.
+        output.connection(with: .video)?.videoOrientation = .landscapeRight
+        try? await Task.sleep(for: .milliseconds(600))
+        let same = queue.sync { up() }
+        output.connection(with: .video)?.videoOrientation = .portrait
+        try? await Task.sleep(for: .milliseconds(300))
+        _ = queue.sync { read() }
+        try? await Task.sleep(for: .milliseconds(600))
+        let upright = queue.sync { up() + " codes " + read() }
+        // Another camera without stopping: its port is announced too.
+        guard let front = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front),
+            let other = try? AVCaptureDeviceInput(device: front)
+        else { return "no front camera" }
+        let told = Told()
+        let watch = NotificationCenter.default.addObserver(
+            forName: AVCaptureInput.Port.formatDescriptionDidChangeNotification, object: nil, queue: .main
+        ) { if ($0.object as? AVCaptureInput.Port)?.input === other { told.yes = true } }
+        session.beginConfiguration()
+        session.removeInput(input)
+        session.addInput(other)
+        session.commitConfiguration()
+        try? await Task.sleep(for: .milliseconds(600))
+        NotificationCenter.default.removeObserver(watch)
+        return "orientation=\(asked) unasked=\(first) | landscapeRight=\(same) | portrait=\(upright) | changed camera told=\(told.yes)"
+    }
+
+    private func up() -> String {
+        guard let frame else { return "no frame" }
+        let request = VNDetectBarcodesRequest()
+        request.revision = VNDetectBarcodesRequestRevision1
+        request.usesCPUOnly = true
+        try? VNImageRequestHandler(cvPixelBuffer: frame).perform([request])
+        let size = "\(CVPixelBufferGetWidth(frame))x\(CVPixelBufferGetHeight(frame))"
+        guard let code = request.results?.first else { return size + " no code" }
+        let x = code.topLeft.x - code.bottomLeft.x
+        let y = code.topLeft.y - code.bottomLeft.y
+        return size + (abs(x) > abs(y) ? (x < 0 ? " up is left" : " up is right") : (y > 0 ? " up is up" : " up is down"))
+    }
 }
 
 /// VisionKit's document scanner, whose own screen closed the app with the simulated camera.

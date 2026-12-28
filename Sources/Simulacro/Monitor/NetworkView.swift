@@ -325,7 +325,9 @@ struct NetworkView: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             badge(entry).fixedSize()
             Text(entry.method).font(.title3.monospaced().weight(.bold)).fixedSize()
-            Text(entry.path).font(.title3.monospaced()).lineLimit(1).truncationMode(.middle).frame(minWidth: 60, alignment: .leading)
+            CopyButton(text: entry.path, help: "monitor.copy_endpoint") {
+                Text(entry.path).font(.title3.monospaced()).lineLimit(1).truncationMode(.middle).frame(minWidth: 60, alignment: .leading)
+            }
         }
     }
 
@@ -378,8 +380,12 @@ struct NetworkView: View {
                             }
                         }
                     }
-                    Text(entry.url).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        // Still a text to select: a part of it is often what is wanted.
+                        Text(entry.url).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                        CopyButton(text: entry.url, help: "monitor.copy_url") {}
+                    }
                     HStack(spacing: 6) {
                         chip(entry.clock)
                         chip("\(entry.ms) ms")

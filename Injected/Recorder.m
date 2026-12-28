@@ -125,15 +125,19 @@ void SMCRecordEvent(UIEvent *event) {
     } @catch (NSException *exception) {}
 }
 
+static char kSecretField;
+/// A saved text the person keeps as a secret was typed there: from now on, a password for this field too.
+void SMCMarkSecret(id field) { objc_setAssociatedObject(field, &kSecretField, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+BOOL gTypingSecret; // while one is being typed
+
 /// Whether a field takes a password, also after its "show" button: a field once hidden stays secret, and so does one
 /// the app declares as a password.
 BOOL SMCIsSecret(id field) {
-    static char key;
-    if (objc_getAssociatedObject(field, &key)) return YES;
+    if (objc_getAssociatedObject(field, &kSecretField)) return YES;
     UITextContentType type = [field respondsToSelector:@selector(textContentType)] ? [field textContentType] : nil;
     BOOL secret = ([field respondsToSelector:@selector(isSecureTextEntry)] && [field isSecureTextEntry])
         || (type && [@[UITextContentTypePassword, UITextContentTypeNewPassword, UITextContentTypeOneTimeCode] containsObject:type]);
-    if (secret) objc_setAssociatedObject(field, &key, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (secret) SMCMarkSecret(field);
     return secret;
 }
 
@@ -159,6 +163,7 @@ static BOOL SMCRevealsSecret(NSString *text) {
 }
 + (void)field:(id)field secret:(BOOL)secret {
     @try {
+    if (gTypingSecret) secret = YES;
     BOOL same = gTyping == field && [gSteps.lastObject[@"do"] isEqual:@"type"];
     NSString *text = secret ? @"" : ([field respondsToSelector:@selector(text)] ? [field text] : nil) ?: @"";
     if (text.length > 4000) text = [text substringToIndex:4000];

@@ -16,6 +16,10 @@ It is not meant for, and does not work on, physical devices or release builds.
   that app encrypts its messages with, sealed for it. They and what they open stay in memory: never in a file, an export
   or an answer to an agent. The keys of the rules you write are in your login keychain. Any process of your user can ask
   a connected app the same way, as it can with the other commands: do not connect an app with keys that matter in production.
+- **Saved texts are typed into the app you chose.** Secret ones are in your login keychain and never in a session, a log or
+  an answer to an agent; the others are plain text in the preferences. On the way they pass through a file in `/tmp` only
+  your user can read, deleted once the app obeys, and one that is copied stays in the simulator's clipboard. Once typed,
+  the app has them like any text of yours: keep test accounts there.
 - **The `simulacro` command prints the same data.** Anything with terminal access on your Mac, including coding
   agents, can read your app's traffic through it.
 - **The connection code is for debug builds only.** It is guarded by `#if DEBUG && targetEnvironment(simulator)`.

@@ -31,6 +31,7 @@ serial queue the compiler cannot see. Commands to the app are sent one at a time
 | `PanelView.swift` | The panel |
 | `MonitorView.swift` | The monitor window and its tabs; each tab has its file (`NetworkView`, `ConsoleView`, `ScreenView`, `DefaultsView`, `FlowsView`, `AppInfoView`) |
 | `SettingsView.swift` | The settings window |
+| `Settings/SavedText.swift` | Saved texts: typing one into the active field of the app, or leaving it in the simulator's clipboard; the secret ones, in the keychain |
 | `MockRule.swift` | A mocked response: matching, what the library reads, and the rule made by `simulacro mock add` |
 | `Decryption.swift`, `Decryptor.swift`, `DecryptView.swift` | Bodies an app encrypts itself: finding the message in a body and trying a key on it (pure, tested); the rules, their keys in the keychain and the ones the library sees; the sheet and the settings |
 | `Models.swift` | Plain data read from session files and from the library (`NetEntry`, `ConsoleEntry`, `Session`, `ScreenInfo`, …) |

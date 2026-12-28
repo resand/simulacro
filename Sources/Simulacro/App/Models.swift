@@ -205,6 +205,7 @@ struct ScreenInfo: Decodable {
         }
         let id = String(Int(Date().timeIntervalSince1970 * 1000))
         guard (try? SharedFile.write(Data("\(id) \(name)".utf8), to: commandPath)) != nil else { return nil }
+        defer { unlink(commandPath) }  // it may carry a password to type: gone once obeyed, or once nobody did
         for _ in 0..<seconds * 10 {
             Thread.sleep(forTimeInterval: 0.1)
             if SharedFile.read(donePath) == Data(id.utf8) { return id }
@@ -352,18 +353,32 @@ struct SimApp: Identifiable {
     }
 }
 
-/// A named link, location or push, to fire with one click from the panel.
+/// A named link, location, push or text, to fire with one click from the panel.
 struct SavedAction: Codable, Identifiable {
     var id = UUID()
-    var kind = "link"  // "link", "location" or "push"
+    var kind = "link"  // "link", "location", "push" or "text"
     var name = ""
     var value = ""
+    /// Only for a text. Its value is in the keychain (`Secret`), and here `hidden`, or nothing until it is typed.
+    var secret = false
+    var app = ""  // only for a text: the one app it is offered in; empty = any
 
-    var symbol: String { kind == "link" ? "link" : kind == "push" ? "bell.badge" : "mappin.and.ellipse" }
+    static let hidden = "••••••"
 
-    init(kind: String = "link", value: String = "") {
+    var symbol: String {
+        ["link": "link", "push": "bell.badge", "text": secret ? "key" : "character.cursor.ibeam"][kind] ?? "mappin.and.ellipse"
+    }
+    var title: String { name.isEmpty ? value : name }
+
+    /// Whether the panel offers it. A text is for the simulator, and may be for one app only.
+    func offered(to chosen: String, physical: Bool) -> Bool {
+        !value.isEmpty && (kind != "text" || !physical && (app.isEmpty || app == chosen))
+    }
+
+    init(kind: String = "link", value: String = "", secret: Bool = false) {
         self.kind = kind
         self.value = value
+        self.secret = secret
     }
 
     /// Actions saved before the ids became English stored the kind in Spanish.
@@ -373,6 +388,8 @@ struct SavedAction: Codable, Identifiable {
         kind = Self.currentKind(try values.decode(String.self, forKey: .kind))
         name = try values.decode(String.self, forKey: .name)
         value = try values.decode(String.self, forKey: .value)
+        secret = try values.decodeIfPresent(Bool.self, forKey: .secret) ?? false
+        app = try values.decodeIfPresent(String.self, forKey: .app) ?? ""
     }
 
     static func currentKind(_ stored: String) -> String {

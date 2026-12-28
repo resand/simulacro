@@ -272,6 +272,9 @@ struct PanelView: View {
             if !physical {
                 Menu {
                     Button("panel.relaunch_connected", systemImage: "bolt") { model.relaunch() }
+                    if model.connected {
+                        Button("panel.relaunch_unconnected", systemImage: "bolt.slash") { model.relaunch(connected: false) }
+                    }
                     Button("common.copy_connection_code", systemImage: "doc.on.doc") { model.copyConnectionCode() }
                     Divider()
                     Text("panel.connected_camera_network_and_logs")
@@ -387,7 +390,7 @@ struct PanelView: View {
     }
 
     private var settings: some View {
-        let actions = model.actions.filter { !$0.value.isEmpty }
+        let actions = model.actions.filter { $0.offered(to: model.app, physical: physical) }
         return VStack(spacing: 10) {
             if physical {
                 card {
@@ -405,7 +408,7 @@ struct PanelView: View {
                         } label: {
                             // Verbatim text: it is the user's and may contain % or underscores.
                             Label {
-                                Text(verbatim: action.name.isEmpty ? action.value : action.name).lineLimit(1)
+                                Text(verbatim: action.title).lineLimit(1)
                             } icon: {
                                 Image(systemName: active ? "checkmark.circle.fill" : action.symbol).foregroundStyle(
                                     active ? .green : .primary)
@@ -414,6 +417,11 @@ struct PanelView: View {
                         }
                         .help(Text(verbatim: action.value))
                         .accessibilityAddTraits(active ? .isSelected : [])
+                        .contextMenu {
+                            if action.kind == "text" {
+                                Button("panel.text.copy", systemImage: "doc.on.doc") { model.enter(action, copying: true) }
+                            }
+                        }
                     }
                     if actions.contains(where: { $0.kind == "location" }) { place }
                 }

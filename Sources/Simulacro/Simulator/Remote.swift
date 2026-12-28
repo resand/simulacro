@@ -8,6 +8,8 @@ enum Remote {
     static let resultPath = "/tmp/simulacro-result.json", defaultsPath = "/tmp/simulacro-defaults.json"
     /// While it exists (and Simulacro keeps touching it) the app draws a dot under every finger.
     static let touchesPath = "/tmp/simulacro-touches"
+    /// What the library answers when the order was for one app and another has the screen (`Injected/Agent.m`).
+    static let otherApp = "Another app is in front now."
 
     /// The line the library reads after the id: the name and its payload as one-line JSON.
     static func command(_ name: String, _ payload: [String: Any]) -> String {

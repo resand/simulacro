@@ -14,6 +14,42 @@ struct SimulatorTests {
         #expect(actions.map(\.kind) == ["link", "location"])
     }
 
+    @Test(needs("SIMULACRO_TEST_KEYCHAIN", why: "writes in the keychain"))
+    func aSecretTextIsForgottenAndNotShownWhenItsKindChanges() {
+        var action = SavedAction(kind: "text", value: "demo01")
+        defer { Secret.delete(action.id) }
+        #expect(action.turn(into: "secret") == nil)
+        #expect(action.choice == "secret" && action.value == SavedAction.hidden && Secret.load(action.id) == "demo01")
+        #expect(action.turn(into: "text") == nil)
+        #expect(action.choice == "text" && action.value.isEmpty && Secret.load(action.id) == nil)
+        action.value = "x://y"
+        #expect(action.turn(into: "link") == nil && action.choice == "link" && action.value == "x://y")
+    }
+
+    @Test func aSavedTextIsOfferedOnlyWhereItCanBeTyped() throws {
+        var text = SavedAction(kind: "text", secret: true)
+        #expect(!text.offered(to: "a.b", physical: false))  // nothing typed yet
+        text.value = SavedAction.hidden
+        #expect(text.offered(to: "a.b", physical: false) && !text.offered(to: "a.b", physical: true))
+        text.app = "c.d"
+        #expect(text.offered(to: "c.d", physical: false) && !text.offered(to: "a.b", physical: false))
+        #expect(SavedAction(kind: "link", value: "x://y").offered(to: "", physical: true))
+        let back = try JSONDecoder().decode(SavedAction.self, from: JSONEncoder().encode(text))
+        #expect(back.secret && back.app == "c.d" && back.title == SavedAction.hidden)
+    }
+
+    @Test func aClosedSimulatorIsNoticedFromItsFile() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("A"), withIntermediateDirectories: true)
+        for (state, on) in [(3, true), (1, false), (4, false)] {
+            let data = try PropertyListSerialization.data(fromPropertyList: ["state": state], format: .xml, options: 0)
+            try data.write(to: folder.appendingPathComponent("A/device.plist"))
+            #expect(Simctl.isBooted("A", in: folder) == on)
+        }
+        #expect(!Simctl.isBooted("deleted", in: folder))
+    }
+
     /// Output larger than the pipe buffer (64 KB) used to hang the call for good: it was read only after exit.
     @Test(.timeLimit(.minutes(1))) func simctlDeliversOutputLargerThanThePipeBuffer() async {
         let (code, out) = await withCheckedContinuation { done in

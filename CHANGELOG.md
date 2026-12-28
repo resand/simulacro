@@ -5,6 +5,32 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+#### Connected apps
+
+- **Relaunch Without Connecting.** In the menu of the bolt, to go back to the app as it opens from its icon.
+
+#### Panel and windows
+
+- **Saved texts.** A test user, a password or a key, as a button of the panel (Settings ▸ Saved Actions). It is typed into the active field of the connected app; when it cannot be, or with right click ▸ Copy, it is left in the simulator's clipboard. A secret one is kept in the Mac's keychain, never shown and never written into a recorded flow, and each can be for one app only.
+
+#### Network
+
+- **Copy the endpoint with one press.** Press the path at the top of a request to copy it without its domain or parameters; the button beside the URL copies it whole.
+
+### Fixed
+
+#### Simulator
+
+- **Another simulator is noticed.** Closing one and opening another left the panel with the apps of the first until Simulacro was opened again.
+- **Screens that wait for the camera's size.** Some face recognition kits do not start until the camera announces the size of its picture, and stayed on their first screen for ever. It is announced now.
+- **Frames lie as on an iPhone.** An app that asks its video output for no orientation gets the picture on its side, as the sensor gives it and as those apps expect: they turned an upright face over. The sides of the Mac's wide picture are left out there, and the preview shows the same part. Apps that ask for an upright picture see no change.
+
+#### Network
+
+- **A readable body is not called encrypted.** An answer that only carries an encrypted token among its data had the lock and "This body looks encrypted". It says now that it carries an encrypted field, and a key can still be given for it.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

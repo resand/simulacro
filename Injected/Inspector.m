@@ -134,7 +134,8 @@ static void SMCElement(id object, UIWindow *window, NSMutableArray *list) {
                                                        : [window convertRect:[object accessibilityFrame] fromWindow:nil];
     NSString *value = [[object accessibilityValue] description];
     // A password on show ("show password") is for the person to read, not for what reads the screen: that there is one.
-    if ([object isKindOfClass:UITextField.class] && [(UITextField *)object hasText] && SMCIsSecret(object)) value = @"••••";
+    BOOL field = [object isKindOfClass:UITextField.class] || [object isKindOfClass:UITextView.class];
+    if (field && [(id<UIKeyInput>)object hasText] && SMCIsSecret(object)) value = @"••••";
     if (SMCIsFlutter()) value = SMCFlutterValue(object, value);
     UIAccessibilityTraits traits = [object accessibilityTraits];
     NSMutableArray *names = [NSMutableArray array];

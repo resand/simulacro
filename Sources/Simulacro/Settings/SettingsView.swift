@@ -154,22 +154,31 @@ struct SettingsView: View {
             ForEach($model.actions) { $action in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Picker("settings.kind", selection: $action.kind) {
+                        Picker(
+                            "settings.kind",
+                            selection: Binding(get: { action.choice }, set: { [id = action.id] in model.turn(id, into: $0) })
+                        ) {
                             Label("settings.link", systemImage: "link").tag("link")
                             Label("common.location", systemImage: "mappin.and.ellipse").tag("location")
                             Label("Push", systemImage: "bell.badge").tag("push")
+                            Label("settings.text", systemImage: "character.cursor.ibeam").tag("text")
+                            Label("settings.text.secret", systemImage: "key").tag("secret")
                         }
                         .labelsHidden().fixedSize().help("settings.kind")
                         TextField("settings.name", text: $action.name, prompt: Text("settings.button_name"))
                             .labelsHidden()
                         Button("settings.delete", systemImage: "trash", role: .destructive) {
                             let id = action.id  // read before the change: `action` is a binding into the array being changed
-                            guard action.value.isEmpty || Confirm.delete(action.name) else { return }
+                            guard action.value.isEmpty || Confirm.delete(action.title) else { return }
+                            if action.secret { Secret.delete(id) }
                             model.actions.removeAll { $0.id == id }
                         }
                         .labelStyle(.iconOnly).help("settings.delete")
                     }
-                    if action.kind == "push" {
+                    if action.kind == "text" {
+                        // nothing typed goes from one to the other
+                        SavedTextRow(model: model, id: action.id, action: $action).id(action.secret)
+                    } else if action.kind == "push" {
                         TextEditor(text: $action.value).font(.callout.monospaced()).frame(height: 70)
                             .accessibilityLabel("common.push_payload_as_json")
                     } else {
@@ -192,6 +201,8 @@ struct SettingsView: View {
                     Button("Push", systemImage: "bell.badge") {
                         model.actions.append(SavedAction(kind: "push", value: #"{"aps": {"alert": "Hello"}}"#))
                     }
+                    Button("settings.text", systemImage: "character.cursor.ibeam") { model.actions.append(SavedAction(kind: "text")) }
+                    Button("settings.text.secret", systemImage: "key") { model.actions.append(SavedAction(kind: "text", secret: true)) }
                 }
                 .fixedSize()
             }

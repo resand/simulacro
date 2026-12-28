@@ -45,5 +45,9 @@ enum Prefs {
     static func load<T: Decodable>(_ key: String) -> [T] {
         store.data(forKey: key).flatMap { try? JSONDecoder().decode([T].self, from: $0) } ?? []
     }
-    static func save<T: Encodable>(_ value: [T], _ key: String) { store.set(try? JSONEncoder().encode(value), forKey: key) }
+    static func save<T: Encodable>(_ value: [T], _ key: String) {
+        // A field on show may write back what it was given: one drawn with made-up data replaced the real one (2026-12-28).
+        guard Snapshot.path == nil else { return }
+        store.set(try? JSONEncoder().encode(value), forKey: key)
+    }
 }

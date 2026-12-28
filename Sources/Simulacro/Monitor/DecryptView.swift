@@ -12,9 +12,12 @@ struct BodyCard: View {
         let shown = NetworkView.pretty(clear && !side.opened.isEmpty ? Decryption.text(side.opened) : text)
         Card(title, copying: shown) {
             if side.opened.isEmpty {
-                if side.encrypted {
+                if side.encrypted || side.token {
                     strip {
-                        Label("monitor.decrypt.looks", systemImage: "lock.fill").foregroundStyle(.secondary)
+                        Label(
+                            side.encrypted ? "monitor.decrypt.looks" : "monitor.decrypt.carries",
+                            systemImage: side.encrypted ? "lock.fill" : "info.circle"
+                        ).foregroundStyle(.secondary)
                     } trailing: {
                         Button("monitor.decrypt.open", systemImage: "key", action: decrypt).help("monitor.decrypt.open_help")
                     }
@@ -219,7 +222,7 @@ struct DecryptView: View {
             // ponytail: the beginning is enough to tell; the whole body is in the monitor.
             Text(verbatim: String(NetworkView.pretty(Decryption.text(side.opened)).prefix(600)))
                 .font(.caption.monospaced()).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
-        } else if side.encrypted {
+        } else if side.encrypted || side.token {
             LabeledContent(title) { Label("monitor.decrypt.not_this_key", systemImage: "lock.fill").foregroundStyle(.secondary) }
         } else {
             LabeledContent(title) {

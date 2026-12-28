@@ -211,7 +211,14 @@ static NSDictionary *SMCTap(NSDictionary *query) {
              @"label": [target accessibilityLabel] ?: @"", @"point": [NSString stringWithFormat:@"%.0f,%.0f", point.x, point.y]};
 }
 
+void SMCMarkSecret(id field); // Recorder.m
+extern BOOL gTypingSecret; // Recorder.m
+BOOL SMCFlutterMarkSecret(UIView *view); // Flutter/Typing.m
+
 static NSDictionary *SMCType(NSDictionary *query) {
+    // A saved text may be a password for one app: never into another that is in front by now.
+    if ([query[@"app"] isKindOfClass:NSString.class] && ![query[@"app"] isEqualToString:NSBundle.mainBundle.bundleIdentifier ?: @""])
+        return @{@"ok": @NO, @"error": @"Another app is in front now."};
     NSString *text = [query[@"text"] isKindOfClass:NSString.class] ? query[@"text"] : @"";
     UIResponder *first = nil;
     for (UIWindow *window in SMCWindows().reverseObjectEnumerator) if ((first = SMCFirstResponder(window))) break;
@@ -223,6 +230,10 @@ static NSDictionary *SMCType(NSDictionary *query) {
         UITextRange *all = [field textRangeFromPosition:field.beginningOfDocument toPosition:field.endOfDocument];
         if (all) [field replaceRange:all withText:@""];
     }
+    BOOL secret = [query[@"secret"] isEqual:@YES];
+    if (secret && !SMCFlutterMarkSecret((UIView *)first)) SMCMarkSecret(first);
+    gTypingSecret = secret;
+    @try {
     NSArray<NSString *> *lines = [text componentsSeparatedByString:@"\n"];
     for (NSUInteger index = 0; index < lines.count; index++) {
         if (lines[index].length) [input insertText:lines[index]];
@@ -235,6 +246,7 @@ static NSDictionary *SMCType(NSDictionary *query) {
             [input insertText:@"\n"];
         }
     }
+    } @finally { gTypingSecret = NO; }
     return @{@"ok": @YES, @"type": SMCName([first class])};
 }
 

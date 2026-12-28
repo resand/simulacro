@@ -15,7 +15,7 @@ slice() {
   xcrun clang -dynamiclib -arch "$1" -target "$1-apple-ios17.0-simulator" -isysroot "$SDK" -fobjc-arc -O2 \
     -Wno-deprecated-declarations -Wno-objc-protocol-method-implementation \
     -framework AVFoundation -framework VideoToolbox -framework UIKit -framework Vision -framework CoreImage -framework CoreMedia \
-    -framework CoreVideo -framework CoreGraphics -framework QuartzCore -framework Foundation -framework WebKit -framework OSLog -framework Security \
+    -framework CoreVideo -framework CoreGraphics -framework QuartzCore -framework Accelerate -framework Foundation -framework WebKit -framework OSLog -framework Security \
     -Wl,-U,_ccgcm_init -Wl,-U,_ccchacha20poly1305_init \
     -Wl,-sectcreate,__TEXT,__smc_webjs,Web.js \
     Camera.m Movie.m Network.m ImagePicker.m Web.m SessionLog.m SystemLog.m Appearance.m Inspector.m Agent.m WebSocket.m Recorder.m Touch.m Runtime.m Events.m Keys.m Memory.m Hangs.m \
