@@ -24,6 +24,7 @@ final class DeviceConsole: Sendable {
         process.standardError = err
         do { try process.run() } catch {
             let message = error.localizedDescription
+            Log.failed("devicectl launch", error)
             DispatchQueue.main.async { ended(message) }
             return console
         }
@@ -93,6 +94,7 @@ final class DeviceConsole: Sendable {
             let failure = state.withLock { $0.file == nil ? $0.errors : nil }
             let status = process.terminationStatus
             let killed = process.terminationReason == .uncaughtSignal
+            if !killed, status != 0, let failure { Log.write(Log.failure("devicectl launch", status, failure)) }
             DispatchQueue.main.async {
                 ended(killed ? nil : failure.map { PanelModel.problem(status, $0.trimmingCharacters(in: .whitespacesAndNewlines)) })
             }

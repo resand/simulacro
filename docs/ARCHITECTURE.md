@@ -29,6 +29,7 @@ serial queue the compiler cannot see. Commands to the app are sent one at a time
 | `Update.swift` | Check for Updates: asks GitHub for the latest release, downloads it, checks it (digest, signature, notarization, version) and replaces the app where it is. `Updater` is how far it has got; `Settings/UpdateView.swift` shows it. The only code that uses the internet |
 | `Snapshot.swift` | Drawing one view to a file for checking a layout, without acting as another copy of the app |
 | `PanelView.swift` | The panel |
+| `PlaceFields.swift` | Latitude and longitude, or the points of a route, in the panel and in saved locations |
 | `MonitorView.swift` | The monitor window and its tabs; each tab has its file (`NetworkView`, `ConsoleView`, `ScreenView`, `DefaultsView`, `FlowsView`, `AppInfoView`) |
 | `SettingsView.swift` | The settings window |
 | `Settings/SavedText.swift` | Saved texts: typing one into the active field of the app, or leaving it in the simulator's clipboard; the secret ones, in the keychain |
@@ -38,6 +39,7 @@ serial queue the compiler cannot see. Commands to the app are sent one at a time
 | `Inspection.swift` | "Inspect on Tap": what was touched and where its source is (`atos`, `nm`) |
 | `CLI.swift`, `CLI+*.swift` | The `simulacro <command>` command line: `CLI.Call` reads the words, one function per command does the work, grouped by area |
 | `Status.swift` | `simulacro status`, and the check of the set-up when the app opens |
+| `Log.swift` | What Simulacro did and what failed, in `~/Library/Logs/Simulacro`: only words, error codes and sentences from lists, never free text (pure, tested) |
 | `Simctl.swift` | Running `xcrun simctl`, output file names, GIF encoding |
 | `Prefs.swift` | Preferences read outside views, and their migration |
 | `CameraFeed.swift` | Captures the Mac camera and writes frames for the library |

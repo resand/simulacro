@@ -123,9 +123,18 @@ enum Simctl {
         process.standardError = err
         let input = stdin.map { _ in Pipe() }
         if let input { process.standardInput = input }
+        let command = Log.command(process.arguments?.first ?? tool, Array(process.arguments?.dropFirst() ?? []))
         do { try process.run() } catch {
+            Log.failed(command, error)
             DispatchQueue.main.async { completion(-1, "", error.localizedDescription) }
             return process
+        }
+        // A recording lasts as long as it is wanted.
+        let started = Date()
+        if !arguments.contains("recordVideo") {
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 10) {
+                if process.isRunning { Log.write("\(command): no answer after 10 s") }
+            }
         }
         // Both pipes are drained while the process runs: waiting for it to exit first would hang for good once
         // the output outgrew the pipe buffer (64 KB; `listapps` on a simulator with many apps gets there).
@@ -146,6 +155,12 @@ enum Simctl {
             let text = { (data: Data) in String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) }
             let stdout = text(outData)
             let stderr = text(errorRead.withLock { $0 })
+            let seconds = Int(Date().timeIntervalSince(started))
+            if process.terminationStatus != 0 {
+                Log.write(Log.failure(command, process.terminationStatus, stderr))
+            } else if seconds >= 10, !arguments.contains("recordVideo") {
+                Log.write("\(command): done, in \(seconds) s")
+            }
             DispatchQueue.main.async { completion(process.terminationStatus, stdout, stderr) }
         }
         return process

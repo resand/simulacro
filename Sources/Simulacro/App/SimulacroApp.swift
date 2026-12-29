@@ -261,6 +261,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// What only the copy in use does: the global shortcuts, the shared library, and clearing whatever a run that was
     /// killed left behind.
     private func takeOver() {
+        Log.start()
         DeviceData.clear()  // left by a run that was cut short
         Hotkeys.action = { [model] id in
             switch id {
@@ -313,6 +314,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.inspecting = false
         Flow.stopRecording()
         if Snapshot.path == nil { DeviceData.clear() }
+        Log.stop()
     }
 
     /// Where the simulator was when the monitor was put beside it, and the monitor's frame before that.

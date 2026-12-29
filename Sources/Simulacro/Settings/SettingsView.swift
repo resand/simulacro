@@ -108,7 +108,10 @@ struct SettingsView: View {
                         do {
                             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
                             loginError = ""
-                        } catch { loginError = error.localizedDescription }
+                        } catch {
+                            loginError = error.localizedDescription
+                            Log.failed("Open at login could not be changed", error)
+                        }
                         atLogin = SMAppService.mainApp.status == .enabled
                         model.checkSetup()
                     })
@@ -117,7 +120,10 @@ struct SettingsView: View {
             .disabled(CommandLink.temporary() && !atLogin)
             if !loginError.isEmpty { Text(loginError).font(.caption).foregroundStyle(.red) }
         } footer: {
-            Text("settings.simulacro_reopens_when_you_change")
+            VStack(alignment: .leading, spacing: 4) {
+                if CommandLink.temporary(), !atLogin { Text("setup.login_until_moved") }
+                Text("settings.simulacro_reopens_when_you_change")
+            }
         }
         command
         Section("settings.panel") {
@@ -181,12 +187,14 @@ struct SettingsView: View {
                     } else if action.kind == "push" {
                         TextEditor(text: $action.value).font(.callout.monospaced()).frame(height: 70)
                             .accessibilityLabel("common.push_payload_as_json")
+                    } else if action.kind == "location" {
+                        PlaceFields(text: $action.value).font(.callout.monospaced())
+                        if Route.points(action.value)?.isEmpty ?? true {
+                            Text("place.hint").font(.caption).foregroundStyle(.secondary)
+                        }
                     } else {
-                        TextField(
-                            "settings.value", text: $action.value,
-                            prompt: Text(action.kind == "link" ? "common.myapp_path" : "lat,lon")
-                        )
-                        .labelsHidden().font(.callout.monospaced())
+                        TextField("settings.value", text: $action.value, prompt: Text("common.myapp_path"))
+                            .labelsHidden().font(.callout.monospaced())
                     }
                 }
                 .padding(.vertical, 4)
@@ -408,7 +416,10 @@ struct SettingsView: View {
         } header: {
             Text("settings.command")
         } footer: {
-            Text("settings.command_footer")
+            VStack(alignment: .leading, spacing: 4) {
+                if CommandLink.temporary() { Text("setup.off_until_moved") }
+                Text("settings.command_footer")
+            }
         }
     }
 
@@ -439,7 +450,10 @@ struct SettingsView: View {
         } header: {
             Text("settings.guide")
         } footer: {
-            Text("settings.guide_footer")
+            VStack(alignment: .leading, spacing: 4) {
+                if CommandLink.temporary() { Text("setup.off_until_moved") }
+                Text("settings.guide_footer")
+            }
         }
     }
 

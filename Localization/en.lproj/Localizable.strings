@@ -41,7 +41,7 @@
 "panel.links_location" = "Deep Links & Location";
 "common.myapp_path" = "myapp://path";
 "panel.open_the_link_in_the" = "Open the deep link in the simulator";
-"panel.set_the_location_empty_clears" = "Set the location. Several points (lat,lon lat,lon …) start a route; empty clears it";
+"panel.set_the_location_empty_clears" = "Set the location, or start the route. Empty clears it";
 "panel.camera" = "Camera";
 "panel.test_image_with_qr" = "Test Image with QR";
 "common.network" = "Network";
@@ -303,7 +303,13 @@
 "panel.routes_help" = "Ready-made routes of the simulator, and stopping the one running";
 "panel.stop_route" = "Stop and clear the location";
 "panel.place" = "Location on: %@";
-"panel.bad_coordinates" = "Write each point as lat,lon (for example 19.4326,-99.1332). Several points make a route.";
+"panel.bad_coordinates" = "Latitude goes from -90 to 90 and longitude from -180 to 180 (for example 19.4326 and -99.1332). In a route, write each point as lat,lon.";
+"place.latitude" = "Latitude";
+"place.longitude" = "Longitude";
+"place.route" = "Points of the route";
+"place.several" = "Several points (route)";
+"place.one_point" = "One point";
+"place.hint" = "Latitude from -90 to 90 and longitude from -180 to 180. In a route, each point as lat,lon.";
 "panel.bad_language" = "That is not a language code. Examples: es, es-MX, en-GB.";
 "panel.bad_time_zone" = "Unknown time zone. Example: America/Mexico_City.";
 "panel.maintenance" = "Maintenance";
@@ -1025,7 +1031,9 @@
 "setup.title" = "Needs your attention";
 "setup.menu" = "Simulacro needs attention (%d)…";
 "setup.open_login_items" = "Open Login Items…";
-"setup.temporary" = "Simulacro is running from a temporary folder: macOS does that with a downloaded app that was never moved, and the folder changes every time it opens. Move Simulacro.app to Applications with Finder and open it from there.";
+"setup.temporary" = "Simulacro is running from a temporary folder: macOS does that with a downloaded app that was never moved, and the folder changes every time it opens. Move Simulacro.app to Applications with Finder and open it from there. Without an administrator account, an “Applications” folder in your home works too.";
+"setup.login_until_moved" = "Open at Login is not available until Simulacro is moved out of the folder it was downloaded to.";
+"setup.off_until_moved" = "Not available until Simulacro is moved out of the folder it was downloaded to.";
 "setup.no_xcode" = "Xcode's simulator tools were not found. Install Xcode, or choose it in Xcode ▸ Settings ▸ Locations ▸ Command Line Tools.";
 "setup.library" = "The library for connected apps could not be copied to Application Support: apps cannot be connected until it can.";
 "setup.command_dead" = "The «simulacro» terminal command points to a copy of the app that is no longer there. Reinstall it below, in Terminal command.";
@@ -1052,7 +1060,11 @@
 "about.version" = "Version";
 "about.built" = "Built";
 "about.for_a_report" = "Details for a report";
-"about.copy" = "Copy";
+"about.log" = "Log of Simulacro";
+"about.show_log" = "Show in Finder";
+"about.copy_diagnosis" = "Copy";
+"about.copied" = "Copied";
+"about.log_footer" = "What Simulacro did and what failed, 1 MB at most, on this Mac only. It holds no requests, links, typed texts or logs of your apps. The details for a report add how everything is now, and they name the connected app.";
 "about.changes" = "What changed in each version";
 "about.see" = "Show";
 "about.license" = "License (open source, MIT)";

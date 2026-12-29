@@ -334,7 +334,7 @@ In SwiftUI, actions are unnamed closures and there is no class per control: you 
 
 A build from the [releases page](https://github.com/resand/simulacro/releases) is signed with a Developer ID and notarized by Apple: the first launch only asks whether to open an app downloaded from the internet. If macOS says that it cannot check it, or that it is damaged, it is not that build: delete it and download it from there.
 
-**Move it to Applications before opening it.** macOS runs a downloaded app that was never moved from a temporary folder that changes on every launch, so a path taken from there (the terminal command's link, the line you register in an agent) would stop working. Settings says so when it happens, instead of offering that path.
+**Move it to Applications before opening it.** macOS runs a downloaded app that was never moved from a temporary folder that changes on every launch, so a path taken from there (the terminal command's link, the line you register in an agent) would stop working. Settings says so when it happens, instead of offering that path. Without an administrator account, an `Applications` folder in your home (`~/Applications`) works the same.
 
 Nothing else is needed: Simulacro asks for no administrator rights (only the optional `simulacro` terminal command does, to write its link in `/usr/local/bin`) and opens no network connection until you check for updates.
 
@@ -347,6 +347,10 @@ Nothing else is needed: Simulacro asks for no administrator rights (only the opt
 - **No administrator password.** In a folder you cannot write to, it says so and opens the download page.
 - **A copy you built yourself** is told about the new version and never replaced.
 - 0.2.0 and earlier do not have this: download the next one by hand.
+
+### When something goes wrong
+
+Simulacro keeps a small log of what it did and what failed in `~/Library/Logs/Simulacro/simulacro.log`. **Settings ▸ About** shows it in Finder, and copies the details for a report: versions, what `simulacro status` says and the last lines. It holds no requests, links, typed texts or logs of your apps; the details name the connected app.
 
 How it is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

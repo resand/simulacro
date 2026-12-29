@@ -21,6 +21,26 @@ enum Route {
         return pairs
     }
 
+    /// What is typed in each of the two fields, right or not.
+    struct Point: Equatable {
+        var latitude = "", longitude = ""
+    }
+
+    /// `text` for two fields; nil when it has several points.
+    static func fields(_ text: String) -> Point? {
+        let parts = text.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return parts.count > 2 ? nil : Point(latitude: parts[0], longitude: parts.count == 2 ? parts[1] : "")
+    }
+
+    /// `text` once one of its two fields reads `new`. What a map copies ("19.43, -99.13", or a route) comes in one go and
+    /// is taken whole, whichever field it lands in; a comma typed is the decimal one of many keyboards.
+    static func typed(_ new: String, in part: WritableKeyPath<Point, String>, of text: String) -> String {
+        var point = fields(text) ?? Point()
+        if new.count > point[keyPath: part].count + 1, new.contains(","), points(new) != nil { return new }
+        point[keyPath: part] = new.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespacesAndNewlines)
+        return point == Point() ? "" : point.latitude + "," + point.longitude
+    }
+
     /// Arguments after `simctl location booted`: nothing clears, one point sets it, several start a route.
     static func arguments(_ text: String, speed: Double) -> [String]? {
         guard let points = points(text) else { return nil }

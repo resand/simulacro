@@ -245,7 +245,15 @@ final class Updater {
         case verifying, installing
         case failed(Update.Problem)
     }
-    var step = Step.checking
+    var step = Step.checking {
+        didSet {
+            switch step {
+            case .failed(let problem): Log.write("Update: \(Log.text(problem.key))")
+            case .installing: Log.write("Update: replacing \(Version.short) with \(release?.version ?? "?")")
+            default: break
+            }
+        }
+    }
     var release: Update.Release?
     /// Built from the source, or by somebody else: it is told about the new version and not replaced.
     var official = true
