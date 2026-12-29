@@ -6,6 +6,8 @@
   <h1>Simulacro</h1>
   <p><strong>A panel next to the iOS simulator, and a window that shows what your app is doing.</strong></p>
   <p>macOS 26 · Xcode 27 · iOS native and Flutter · <a href="LICENSE">MIT</a></p>
+  <h3><a href="https://github.com/resand/simulacro/releases/latest">⬇ Download for macOS</a></h3>
+  <p>Unzip it, move it to Applications and open it. That is all.<br>Do you want to develop it? <a href="#to-develop-it">Build it from the source</a>.</p>
 </div>
 
 Debugging an iOS app in the simulator usually means juggling separate tools: a proxy to see the network, `simctl` in a terminal for permissions, push, location or screenshots, and Xcode for the logs. Simulacro puts them together in a panel beside the simulator and a window with your app's requests, screens, logs and databases. Use it to reproduce the hard cases (a failing response, a denied permission, another location, a camera the simulator does not have) and to repeat a test as a recorded flow, by hand or from a script or AI agent (MCP). It works with native apps and, for nearly everything, Flutter ones, entirely on your Mac, with no account or telemetry.
@@ -25,13 +27,43 @@ Requires macOS 26 on a Mac with Apple silicon, and Xcode 27. Complete for native
 
 ## Install and open
 
+### To use it
+
+1. **[Download the latest version](https://github.com/resand/simulacro/releases/latest)**: the file `Simulacro-<version>.zip`. Open it to unzip the app.
+2. **Move `Simulacro.app` to Applications** with Finder.
+3. **Open it** from there. It lives in the menu bar, and its panel appears next to the simulator when Device Hub is frontmost.
+
+### To develop it
+
 ```bash
 git clone https://github.com/resand/simulacro.git
 cd simulacro
 ./run.sh
 ```
 
-Builds the app and its library, assembles `.build/Simulacro.app` and opens it. Simulacro lives in the menu bar; the panel appears next to the simulator window when Device Hub is frontmost.
+Builds the app and its library, assembles `.build/Simulacro.app` and opens it. More in [Development](#development).
+
+### The first time you open it
+
+The app is signed with a Developer ID and notarized by Apple: the first launch only asks whether to open an app downloaded from the internet. If macOS says that it cannot check it, or that it is damaged, it is not the one published here: delete it and download it again from the releases page.
+
+**Why Applications.** macOS runs a downloaded app that was never moved from a temporary folder that changes on every launch, so a path taken from there (the terminal command's link, the line you register in an agent) would stop working. Settings says so when it happens, instead of offering that path. Without an administrator account, an `Applications` folder in your home (`~/Applications`) works the same.
+
+Nothing else is needed: Simulacro asks for no administrator rights (only the optional `simulacro` terminal command does, to write its link in `/usr/local/bin`) and opens no network connection until you check for updates.
+
+### Updating
+
+**Check for Updates…**, in the menu bar menu and in **Settings ▸ About**, asks GitHub for the latest release and shows what it brings. **Update and Reopen** downloads it, replaces Simulacro in the folder it is in, puts the one you had in the Trash and opens the new one on what changed. Your sessions, flows and settings are not inside the app and stay as they are.
+
+- **Only when you ask.** Simulacro never looks by itself. GitHub sees what it sees of any download, your IP address, and the name "Simulacro"; nothing about you, your apps or your version is sent.
+- **Checked before anything is replaced:** the file is the one GitHub announced (SHA-256), is signed by the same developer, is notarized by Apple and is newer than yours. If something is not right, the one you have stays.
+- **No administrator password.** In a folder you cannot write to, it says so and opens the download page.
+- **A copy you built yourself** is told about the new version and never replaced.
+- 0.2.0 and earlier do not have this: download the next one by hand.
+
+### When something goes wrong
+
+Simulacro keeps a small log of what it did and what failed in `~/Library/Logs/Simulacro/simulacro.log`. **Settings ▸ About** shows it in Finder, and copies the details for a report: versions, what `simulacro status` says and the last lines. It holds no requests, links, typed texts or logs of your apps; the details name the connected app.
 
 ## The panel
 
@@ -329,28 +361,6 @@ In SwiftUI, actions are unnamed closures and there is no class per control: you 
 ```
 
 `release.sh` signs with your "Apple Development" certificate if you have one, otherwise ad hoc: good for this Mac, blocked by macOS on another one. The top of the script says how to sign it with a Developer ID and have Apple notarize it, which is what the releases here go through.
-
-### Opening a downloaded build
-
-A build from the [releases page](https://github.com/resand/simulacro/releases) is signed with a Developer ID and notarized by Apple: the first launch only asks whether to open an app downloaded from the internet. If macOS says that it cannot check it, or that it is damaged, it is not that build: delete it and download it from there.
-
-**Move it to Applications before opening it.** macOS runs a downloaded app that was never moved from a temporary folder that changes on every launch, so a path taken from there (the terminal command's link, the line you register in an agent) would stop working. Settings says so when it happens, instead of offering that path. Without an administrator account, an `Applications` folder in your home (`~/Applications`) works the same.
-
-Nothing else is needed: Simulacro asks for no administrator rights (only the optional `simulacro` terminal command does, to write its link in `/usr/local/bin`) and opens no network connection until you check for updates.
-
-### Updating
-
-**Check for Updates…**, in the menu bar menu and in **Settings ▸ About**, asks GitHub for the latest release and shows what it brings. **Update and Reopen** downloads it, replaces Simulacro in the folder it is in, puts the one you had in the Trash and opens the new one on what changed. Your sessions, flows and settings are not inside the app and stay as they are.
-
-- **Only when you ask.** Simulacro never looks by itself. GitHub sees what it sees of any download, your IP address, and the name "Simulacro"; nothing about you, your apps or your version is sent.
-- **Checked before anything is replaced:** the file is the one GitHub announced (SHA-256), is signed by the same developer, is notarized by Apple and is newer than yours. If something is not right, the one you have stays.
-- **No administrator password.** In a folder you cannot write to, it says so and opens the download page.
-- **A copy you built yourself** is told about the new version and never replaced.
-- 0.2.0 and earlier do not have this: download the next one by hand.
-
-### When something goes wrong
-
-Simulacro keeps a small log of what it did and what failed in `~/Library/Logs/Simulacro/simulacro.log`. **Settings ▸ About** shows it in Finder, and copies the details for a report: versions, what `simulacro status` says and the last lines. It holds no requests, links, typed texts or logs of your apps; the details name the connected app.
 
 How it is built: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
