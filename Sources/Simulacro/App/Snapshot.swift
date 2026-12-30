@@ -4,10 +4,10 @@ import AppKit
 /// and exits. The glass does not show in that image, nor do scroll views in a side column: it is for checking layout.
 ///
 /// `SIMULACRO_SNAPSHOT_VIEW` chooses the view; without it, the panel:
-/// - `notices`: the panel with a note and an error. `design`: the measuring window. `news`: what changed in each version (`news:<version>`: as after an update). `update:<step>`: the window of a new version, without asking GitHub. `device`: the panel as it is for a physical device.
+/// - `notices`: the panel with a note, an error and a new version. `design`: the measuring window. `news`: what changed in each version (`news:<version>`: as after an update). `update:<step>`: the window of a new version, without asking GitHub. `device`: the panel as it is for a physical device.
 /// - `monitor:<tab>`: a tab of the monitor. `monitor:flows:<name or path>` opens that flow,
 ///   `monitor:activity:<kind>` selects the latest row of that kind, `monitor:compare` compares with the run before.
-///   `monitor:requests:<part of a URL>` selects that request and `monitor:decrypt:<part>` opens its sheet to decrypt.
+///   `monitor:requests:<part of a URL>` selects that request, `monitor:requests:*` all of them, and `monitor:decrypt:<part>` opens its sheet to decrypt.
 /// - `settings:<section>`: a section of Settings.
 ///
 /// `SIMULACRO_SNAPSHOT_DEVICE=<identifier>` (`simulacro devices`) draws it with that physical device as the target.
@@ -20,10 +20,12 @@ enum Snapshot {
 }
 
 extension NSWindow {
-    /// To the front, with the app. A snapshot only needs the window to exist: it must not take the focus.
-    func present() {
+    /// To the front, with the app. A snapshot only needs the window to exist: it must not take the focus. `quietly`: nobody
+    /// asked for it, so it does not take the keyboard from what is being typed elsewhere.
+    func present(quietly: Bool = false) {
         guard Snapshot.path == nil else { return orderBack(nil) }
         NSApp.setActivationPolicy(.regular)
+        if quietly { return orderFrontRegardless() }
         makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -53,6 +55,7 @@ extension AppDelegate {
         model.refresh()  // what following the simulator does when the panel shows
         switch words.first {
         case "notices":
+            model.updater.pending = Update.Release(version: "9.9.9", notes: "", size: 1)
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [model] in
                 model.dropNote = L("panel.drop.done_one") + ". " + L("panel.drop.in_files")
                 model.error = String(format: L("panel.drop.refused"), "IMG_0008.JPEG")
@@ -83,6 +86,11 @@ extension AppDelegate {
             if tab == "flows", let detail { model.openFlow(detail) }
             if tab == "activity" { model.activityPick = detail }
             if tab == "requests" || tab == "decrypt" { model.requestPick = detail }
+            if tab == "requests", detail == "*" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [model] in
+                    model.filters.requests.chosen = Set(model.requests.map(\.id))
+                }
+            }
             if tab == "decrypt" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [model] in
                     model.decrypting = model.requests.last { $0.url.contains(detail ?? "") }

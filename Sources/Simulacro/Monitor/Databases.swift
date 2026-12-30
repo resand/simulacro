@@ -266,6 +266,7 @@ enum LocalDB {
 
 /// One database of the chosen app: a table picker, a query field and the answer as a table.
 struct DatabaseView: View {
+    let model: PanelModel
     let file: URL
     /// The window's search field: rows with this text in any column.
     var filter = ""
@@ -309,7 +310,6 @@ struct DatabaseView: View {
                     if !rows.columns.isEmpty {
                         Text(verbatim: String(format: L(rows.more ? "data.db_rows_more" : "data.db_rows"), lines.count, rows.total))
                             .font(.caption).foregroundStyle(.secondary)
-                        Button("monitor.copy_all", systemImage: "doc.on.doc") { copy(lines) }.help("data.db_copy_help")
                     }
                 }
                 builder
@@ -331,6 +331,16 @@ struct DatabaseView: View {
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 8)
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    ExportMenu(
+                        exporter: model.exporter, enabled: !rows.columns.isEmpty, help: "data.db_copy_help",
+                        text: {
+                            let shown = LocalDB.Rows(columns: rows.columns, rows: lines.map(\.values))
+                            return Exported(model.exportName(table.isEmpty ? "data" : table, now: true)) { LocalDB.text(shown) }
+                        })
+                }
+            }
             Divider()
             ZStack {
                 if rows.columns.isEmpty {
@@ -458,10 +468,5 @@ struct DatabaseView: View {
         // A query that failed keeps the last answer on screen under its error.
         if fresh.columns.isEmpty, !fresh.error.isEmpty { rows.error = fresh.error } else { rows = fresh }
         loading = false
-    }
-
-    private func copy(_ lines: [Line]) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(LocalDB.text(.init(columns: rows.columns, rows: lines.map(\.values))), forType: .string)
     }
 }

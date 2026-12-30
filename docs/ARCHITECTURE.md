@@ -26,7 +26,7 @@ serial queue the compiler cannot see. Commands to the app are sent one at a time
 |---|---|
 | `SimulacroApp.swift` | Entry point (`Main` decides between app and command line), menu bar, the floating panel and how it follows the Device Hub window |
 | `PanelModel.swift` | All state (`@Observable`) and the actions on the simulator. Stored properties stay here; the rest is in extensions by area: `+Captures`, `+Windows`, `+Sessions` (reading the viewed session as it grows), `+Inspector`, `+ScreenShots`, `+Flows` |
-| `Update.swift` | Check for Updates: asks GitHub for the latest release, downloads it, checks it (digest, signature, notarization, version) and replaces the app where it is. `Updater` is how far it has got; `Settings/UpdateView.swift` shows it. The only code that uses the internet |
+| `Update.swift` | Updates: asks GitHub for the latest release, when the app opens or when told to, and on request downloads it, checks it (digest, signature, notarization, version) and replaces the app where it is. `Updater` is how far it has got; `Settings/UpdateView.swift` shows it. The only code that uses the internet |
 | `Snapshot.swift` | Drawing one view to a file for checking a layout, without acting as another copy of the app |
 | `PanelView.swift` | The panel |
 | `PlaceFields.swift` | Latitude and longitude, or the points of a route, in the panel and in saved locations |
@@ -47,6 +47,7 @@ serial queue the compiler cannot see. Commands to the app are sent one at a time
 | `SharedFile.swift` | Reads and writes the files in `/tmp` the two halves share: only plain files of this user (`Injected/OwnFile.h` does the same in the library) |
 | `Remote.swift` | Commands with a JSON payload for the connected app (tap, type, swipe, defaults, resend) and the accessibility check, contrast included |
 | `DefaultsView.swift` | The Data tab: the connected app's user defaults |
+| `Export.swift` | The button of the toolbar that copies or saves what a tab shows, the same in all of them |
 | `Tools.swift`, `ToolsView.swift` | HAR export, error codes, DerivedData, build times, and their settings sections |
 | `Frame.swift` | Device frame, background and proportion of a screenshot or a recording; trimming a video |
 | `DesignView.swift` | Measure and compare: design overlay, grid, guides, magnifier |

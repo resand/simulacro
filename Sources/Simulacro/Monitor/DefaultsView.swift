@@ -92,7 +92,7 @@ extension PanelModel {
 /// with no relaunch. A snapshot: ask again with Refresh.
 struct DefaultsView: View {
     @Bindable var model: PanelModel
-    @State private var filter = ""
+    private var filter: String { model.filters.data }
     @State private var suite = ""  // "" = the app's own; otherwise one of its app groups, or "db:" + a database's path
     @State private var draft: Draft?
     /// The SQLite files in the chosen app's data folder; one of them can be the store shown ("db:" + its path).
@@ -122,7 +122,7 @@ struct DefaultsView: View {
         Group {
             if let database {
                 // A new identity per file and per Refresh: nothing of the last one stays on screen while this one loads.
-                DatabaseView(file: database, filter: filter).id("\(database.path)#\(reload)")
+                DatabaseView(model: model, file: database, filter: filter).id("\(database.path)#\(reload)")
             } else if physical, !model.app.isEmpty, model.defaults == nil, model.defaultsNote.isEmpty {
                 VStack(spacing: 12) {
                     ProgressView().controlSize(.large)
@@ -149,7 +149,7 @@ struct DefaultsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .searchable(text: $filter, prompt: "data.filter")
+        .searchable(text: $model.filters.data, prompt: "data.filter")
         .safeAreaBar(edge: .top, spacing: 0) {
             HStack {
                 Button("monitor.refresh", systemImage: "arrow.clockwise") {
@@ -192,16 +192,24 @@ struct DefaultsView: View {
                 if database == nil, let dump = model.defaults {
                     Text(verbatim: String(format: L("data.keys_count"), items.count, dump.suite))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                    Button("monitor.copy_all", systemImage: "doc.on.doc") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(dump.text, forType: .string)
-                    }
-                    .help("data.copy_help")
                 }
             }
             .glassBar()
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                // A database puts its own: what is copied of it is the answer to its query.
+                if database == nil {
+                    ExportMenu(
+                        exporter: model.exporter, enabled: model.defaults != nil, help: "data.copy_help",
+                        text: {
+                            let dump = model.defaults
+                            return Exported(model.exportName("data", now: true)) { dump?.text ?? "" }
+                        })
+                }
+            }
+        }
         .onChange(of: suite) {
             guard database == nil else { return }
             model.defaults = nil  // rows of the other store must not stay under this one's name

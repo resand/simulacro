@@ -51,6 +51,18 @@ struct NetEntry: Identifiable, Decodable {
         return lines.joined(separator: "\n")
     }
 
+    /// Several requests one after another, each under its number. Bodies as they travelled, like the copy of one.
+    static func report(_ entries: [NetEntry], body format: (String) -> String = { $0 }) -> String {
+        entries.enumerated().map { "===== \($0 + 1) of \(entries.count) =====\n" + $1.report(body: format) }.joined(separator: "\n\n")
+            + "\n"
+    }
+
+    /// About what `report` takes, without writing it.
+    var weight: Int {
+        let headers = [requestHeaders, responseHeaders].joined().reduce(0) { $0 + $1.key.utf8.count + $1.value.utf8.count }
+        return url.utf8.count + requestBody.utf8.count + responseBody.utf8.count + headers
+    }
+
     /// False for a body the log only holds as a size note (binary) or cut at the cap: it cannot be reused as is.
     /// "bytes binarios>" is how sessions recorded before the English conversion marked a binary body.
     static func whole(_ body: String) -> Bool {

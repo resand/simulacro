@@ -31,6 +31,7 @@ struct FlowsView: View {
             }
             // The Delete key, while the list has the focus (not while typing in the editor).
             .onDeleteCommand { if !model.recordingFlow, model.flows.contains(model.flowName) { model.deleteFlow() } }
+            .measuresSidebar(model)
             .scrollEdgeEffectStyle(.hard, for: .bottom)
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 // Always in sight under the list: new and delete were hidden in a menu and nobody found them.

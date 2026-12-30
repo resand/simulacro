@@ -31,6 +31,23 @@ extension PanelModel {
         showUpdate()
     }
 
+    /// When Simulacro opens. The window comes up once for each version, and "Later" is an answer: from then on only the
+    /// marks in the menu bar and the panel say it.
+    func lookForUpdate() {
+        guard UserDefaults.standard.object(forKey: "update.auto") as? Bool ?? true else { return }
+        Task {
+            guard let found = await updater.look(), UserDefaults.standard.string(forKey: "update.told") != found.version else { return }
+            UserDefaults.standard.set(found.version, forKey: "update.told")
+            showUpdate(quietly: true)
+        }
+    }
+
+    /// The version the marks are about.
+    func showPendingUpdate() {
+        updater.offer()
+        showUpdate()
+    }
+
     func installUpdate() {
         updater.install {
             // Closing would cut a recording short, or a video that is being saved.
@@ -44,7 +61,7 @@ extension PanelModel {
         }
     }
 
-    func showUpdate() {
+    func showUpdate(quietly: Bool = false) {
         if updateWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: UpdateView(model: self)))
             window.title = L("update.title")
@@ -53,7 +70,7 @@ extension PanelModel {
             window.center()
             updateWindow = window
         }
-        updateWindow?.present()
+        updateWindow?.present(quietly: quietly)
     }
 
     func openDeviceHub() {

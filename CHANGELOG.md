@@ -5,6 +5,41 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+#### Network
+
+- **Copy or save many requests at once.** The ones in the list, as filtered, or only the rows you choose (⌘-click, ⇧-click or ⌘A), as text with their headers and bodies. HAR and endpoints follow what is chosen too. Above 5 MB it offers a file instead of the clipboard.
+
+#### Panel and windows
+
+- **A Help menu.** In the menu bar icon and in the app's menu: what's new, send feedback or report a problem, and star the project on GitHub.
+
+### Changed
+
+#### Panel and windows
+
+- **Copy and save in the same place in every tab.** One button in the toolbar of the monitor, with **Copy as Text** and **Save as Text…**, in Activity, Network, Logs, Inspector, Data, Memory and Info. Each had its own, somewhere else and with another name, and most could not save.
+
+#### Settings
+
+- **Simulacro looks for updates when it opens.** Until now it never asked by itself. If there is a new version it shows it once, to update or leave for later, and a dot in the menu bar icon and on the panel's gear stays until you do. It only asks GitHub which one is the latest and downloads nothing until you say so. **Settings ▸ About** turns it off.
+
+### Fixed
+
+#### Activity
+
+- **Opening it no longer freezes the window.** With hundreds of requests on one screen it stopped for several seconds, and again with each new one.
+
+#### Panel and windows
+
+- **The tabs of the monitor no longer vanish in a narrow window.** In Network and Flows, with the list on the left open, they could end up in the overflow menu.
+- **Filters stay when you change tabs.** In Activity, Network, Logs, Inspector, Data and Memory, and so does the request being read. They were lost by looking at another tab.
+
+#### Network
+
+- **A finding always shows its requests.** With a domain or a method chosen, opening one of another could leave the list empty.
+
 ## [0.5.0] - 2026-12-29
 
 ### Added

@@ -2,8 +2,9 @@ import AppKit
 import CryptoKit
 import Security
 
-/// A new version of Simulacro, from the latest release on GitHub to the place this copy is in. Asked for by the person,
-/// never on its own: it is the only thing in Simulacro that uses the internet.
+/// A new version of Simulacro, from the latest release on GitHub to the place this copy is in. Simulacro asks
+/// whether there is one when it opens, unless Settings says not to, and when the person does; it downloads it only when
+/// the person says so. It is the only thing in Simulacro that uses the internet.
 ///
 /// Nothing is replaced until what was downloaded is the file GitHub announced, is signed by the same developer, is
 /// notarized by Apple and is newer than this copy.
@@ -255,6 +256,8 @@ final class Updater {
         }
     }
     var release: Update.Release?
+    /// A newer version that was found and is not installed: what the marks in the menu bar and the panel say.
+    var pending: Update.Release?
     /// Built from the source, or by somebody else: it is told about the new version and not replaced.
     var official = true
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -265,6 +268,25 @@ final class Updater {
         case .downloading, .verifying, .installing: true
         default: false
         }
+    }
+
+    /// Asks without a word, when Simulacro opens: the newer version if there is one. Without internet, or with nothing
+    /// new, there is nothing to say. A check the person asked for meanwhile goes first.
+    func look(than current: String = Version.short, _ ask: () async throws -> Update.Release = Update.ask) async -> Update.Release? {
+        guard task == nil, let found = try? await ask(), Update.newer(found.version, than: current) else { return nil }
+        let official = await blocking { Update.official }
+        guard task == nil else { return nil }
+        self.official = official
+        pending = found
+        offer()
+        return found
+    }
+
+    /// Back to the version that was found, without asking again.
+    func offer() {
+        guard !busy, let pending else { return }
+        release = pending
+        step = .available
     }
 
     func check() {
@@ -279,7 +301,9 @@ final class Updater {
                 guard !Task.isCancelled else { return }
                 self.official = official
                 release = found
-                step = Update.newer(found.version, than: Version.short) ? .available : .current
+                let newer = Update.newer(found.version, than: Version.short)
+                pending = newer ? found : nil
+                step = newer ? .available : .current
             } catch {
                 if !Task.isCancelled { step = .failed(error as? Update.Problem ?? Update.Problem(key: "update.bad_answer")) }
             }

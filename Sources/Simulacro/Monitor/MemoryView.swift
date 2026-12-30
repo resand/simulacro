@@ -73,7 +73,7 @@ extension PanelModel {
 
 struct MemoryView: View {
     @Bindable var model: PanelModel
-    @State private var search = ""
+    private var search: String { model.filters.memory }
 
     var body: some View {
         Group {
@@ -117,16 +117,21 @@ struct MemoryView: View {
                 if model.memory.reading || model.memory.searching { ProgressView().controlSize(.small) }
                 if model.memory.searching { Text("memory.searching").font(.callout).foregroundStyle(.secondary) }
                 Spacer()
-                Button("memory.copy", systemImage: "doc.on.doc") {
-                    guard let now = model.memoryNow else { return }
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(
-                        Memory.text(now, since: model.memory.before, leaks: model.memory.leaks, objects: true), forType: .string)
-                }
-                .disabled(model.memoryNow == nil).help("memory.copy_help")
             }
             .disabled(!model.connected)
             .glassBar()
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                ExportMenu(
+                    exporter: model.exporter, enabled: model.memoryNow != nil, help: "memory.copy_help",
+                    text: {
+                        let (now, before, leaks) = (model.memoryNow, model.memory.before, model.memory.leaks)
+                        return Exported(model.exportName("memory", now: true)) {
+                            now.map { Memory.text($0, since: before, leaks: leaks, objects: true) } ?? ""
+                        }
+                    })
+            }
         }
         .task { await model.loadMemory() }
         .onChange(of: model.runningSession?.url) {
@@ -262,7 +267,7 @@ struct MemoryView: View {
 
     @ViewBuilder private func objects(_ now: MemoryReading) -> some View {
         Section {
-            TextField("memory.filter", text: $search).textFieldStyle(.roundedBorder)
+            TextField("memory.filter", text: $model.filters.memory).textFieldStyle(.roundedBorder)
             let rows = Memory.rows(now, since: model.memory.before).filter {
                 search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
             }

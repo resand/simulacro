@@ -43,8 +43,8 @@ It is not meant for, and does not work on, physical devices or release builds.
 - **Nothing listens on the network.** The Mac app opens no port; the Mac and the app in the simulator talk through
   files; `simulacro mcp` is a child process of the agent, on stdin/stdout only. This is a rule of the project: no HTTP
   transport, tunnel or telemetry.
-- **One connection, and only when you ask for it.** "Check for Updates…" asks `api.github.com` for the latest release
-  and, if you accept, downloads it from GitHub. Nothing about you, your apps or your version is sent, and neither the
+- **One connection: updates.** When the app opens (Settings ▸ About turns it off) and with "Check for Updates…", it asks
+  `api.github.com` for the latest release and, only if you accept, downloads it from GitHub. Nothing about you, your apps or your version is sent, and neither the
   command nor an agent can start it. The download replaces the app only if its SHA-256 is the one GitHub announced, it
   is signed with this project's Developer ID, it is notarized by Apple and it is newer than the one running.
 - **A root certificate is a decision of trust.** One dropped on the panel (it asks first) or given to `simulacro add`
@@ -76,6 +76,6 @@ Please do not open a public issue. Use GitHub's **Security ▸ Report a vulnerab
 
 In scope: anything that lets Simulacro affect a release build or a physical device, leak session data to another
 user or over the network, run code outside the Simulator, or make the updater
-install something else. Simulacro makes no network connection but the one to check for updates.
+install something else. Simulacro makes no network connection but the one for updates.
 
 Only the latest release is supported.

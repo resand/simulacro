@@ -64,6 +64,7 @@ struct UpdateView: View {
                 Text(updater.official ? "update.how" : "update.built_by_hand").font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
+                Button("update.later") { model.updateWindow?.close() }.keyboardShortcut(.cancelAction)
                 if updater.official {
                     Button("update.install") { model.installUpdate() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 } else {

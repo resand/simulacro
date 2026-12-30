@@ -290,15 +290,27 @@ struct PanelView: View {
                 .help("panel.app_connection_relaunch_it_connected")
                 .accessibilityLabel("common.connection")
             }
-            Button {
-                model.showSettings()
-            } label: {
-                Image(systemName: "gearshape").font(.system(size: 13, weight: .semibold))
-                    .frame(width: 32, height: 32).background(.quaternary, in: Circle())
+            let gear = Image(systemName: "gearshape").font(.system(size: 13, weight: .semibold))
+                .frame(width: 32, height: 32).background(.quaternary, in: Circle())
+            if let pending = model.updater.pending {
+                // The dot says there is something; the menu, what.
+                Menu {
+                    Button(String(format: L("update.to"), pending.version), systemImage: "arrow.down.circle") { model.showPendingUpdate() }
+                    Button("menu.settings", systemImage: "gearshape") { model.showSettings() }
+                } label: {
+                    gear.overlay(alignment: .topTrailing) { Circle().fill(.tint).frame(width: 9, height: 9) }
+                }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+                .help(String(format: L("update.available"), pending.version))
+                .accessibilityLabel(Text(verbatim: L("panel.settings") + ". " + String(format: L("update.available"), pending.version)))
+            } else {
+                Button {
+                    model.showSettings()
+                } label: {
+                    gear
+                }
+                .buttonStyle(.plain).help("panel.open_settings_saved_actions_network").accessibilityLabel("panel.settings")
             }
-            .buttonStyle(.plain)
-            .help("panel.open_settings_saved_actions_network")
-            .accessibilityLabel("panel.settings")
         }
     }
 

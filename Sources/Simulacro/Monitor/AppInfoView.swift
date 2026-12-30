@@ -105,13 +105,18 @@ struct AppInfoView: View {
                 Button("monitor.refresh", systemImage: "arrow.clockwise") { model.loadAppInfo() }
                 if model.appInfoLoading, !stale { ProgressView().controlSize(.small).transition(.opacity) }
                 Spacer()
-                Button("appinfo.copy", systemImage: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(AppInfo.text(model.appInfo), forType: .string)
-                }
-                .disabled(model.appInfo.isEmpty).help("appinfo.copy_help")
             }
             .glassBar()
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                ExportMenu(
+                    exporter: model.exporter, enabled: !model.appInfo.isEmpty && !stale, help: "appinfo.copy_help",
+                    text: {
+                        let info = model.appInfo
+                        return Exported(model.exportName("info", now: true)) { AppInfo.text(info) }
+                    })
+            }
         }
         .onAppear { model.loadAppInfo() }
         .onChange(of: model.subject) { model.loadAppInfo() }

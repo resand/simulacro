@@ -563,6 +563,10 @@ final class PanelModel {
     /// Session being viewed. `nil` = always follow the most recent one.
     var pinned: URL? { didSet { if pinned != oldValue { reload() } } }
     var requests: [NetEntry] = []
+    var filters = MonitorFilters()
+    let exporter = Exporter()
+    /// Of the list on the left of Network and Flows.
+    var sidebarWidth = 360
     /// The screen of the flow whose details are on show (kept here: the tab's view is rebuilt on every visit).
     var flowSelected: String?
     var console: [ConsoleEntry] = []

@@ -5,6 +5,7 @@ struct AboutSection: View {
     let model: PanelModel
     /// "" · "working" · "done": reading how everything is takes a moment.
     @State private var copying = ""
+    @AppStorage("update.auto") private var looks = true
 
     var body: some View {
         Section {
@@ -20,9 +21,14 @@ struct AboutSection: View {
             LabeledContent("about.version") {
                 HStack {
                     Text(verbatim: Version.number).textSelection(.enabled)
-                    Button("update.menu") { model.checkForUpdates() }
+                    if let pending = model.updater.pending {
+                        Button(String(format: L("update.to"), pending.version)) { model.showPendingUpdate() }
+                    } else {
+                        Button("update.menu") { model.checkForUpdates() }
+                    }
                 }
             }
+            Toggle("update.auto_title", isOn: $looks).help("update.auto_help")
             if let built = Version.built {
                 LabeledContent("about.built") { Text(built, format: .dateTime.day().month().year().hour().minute()) }
             }

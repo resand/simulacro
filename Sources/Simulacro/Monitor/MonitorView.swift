@@ -11,8 +11,12 @@ struct MonitorView: View {
     /// The list on the left of Network and Flows, and the details column on the right of Flows.
     @AppStorage("monitor.sidebar") private var sidebar = true
     @AppStorage("flows.details") private var flowDetails = false
-    /// Whether the names of all the tabs fit. If they do not, the toolbar takes the tabs away: only the chosen one keeps its name.
-    @State private var wide = true
+    /// Of the window, in steps of ten: every point would draw it all again while it is being resized.
+    @State private var width = 1280
+    /// Which names fit in the toolbar. If they do not, it takes the tabs away whole.
+    private var names: TabNames {
+        TabNames(width: width, sidebar: sidebar && PanelCommands.left.contains(model.monitorTab) ? model.sidebarWidth : nil)
+    }
     static let tabs: [(id: String, name: String, symbol: String)] = [
         ("activity", "activity.title", "clock.arrow.circlepath"), ("requests", "common.requests", "arrow.up.arrow.down"),
         ("logs", "common.logs", "text.alignleft"),
@@ -45,6 +49,15 @@ struct MonitorView: View {
         }
         .animation(.smooth(duration: 0.3), value: model.crash)
         .sheet(isPresented: $model.comparing) { CompareView(model: model) }
+        .alert(
+            "monitor.too_big", isPresented: Binding(get: { model.exporter.tooBig != nil }, set: { if !$0 { model.exporter.tooBig = nil } }),
+            presenting: model.exporter.tooBig
+        ) { what in
+            Button("monitor.save_text") { Task { await model.exporter.save(what) } }
+            Button("common.cancel", role: .cancel) {}
+        } message: { what in
+            Text(verbatim: String(format: L("monitor.too_big_help"), what.size.formatted(.byteCount(style: .file))))
+        }
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 // As in Xcode: the list on the left folds away to leave the room to what is being looked at.
@@ -86,7 +99,7 @@ struct MonitorView: View {
                             : model.session?.running == true
                                 ? "dot.radiowaves.left.and.right" : model.crash != nil ? "exclamationmark.octagon" : "clock"
                     )
-                    .labelStyle(.titleAndIcon)
+                    .modifier(NameOrIcon(name: names != .none))
                 }
                 .help("monitor.each_run_of_a_connected")
             }
@@ -100,7 +113,7 @@ struct MonitorView: View {
                             withAnimation(.snappy(duration: 0.25)) { model.monitorTab = tab.id }
                         } label: {
                             Group {
-                                if wide || chosen {
+                                if names == .all || (chosen && names == .chosen) {
                                     Label(LocalizedStringKey(tab.name), systemImage: tab.symbol).labelStyle(.titleAndIcon)
                                 } else {
                                     Label(LocalizedStringKey(tab.name), systemImage: tab.symbol).labelStyle(.iconOnly)
@@ -109,7 +122,7 @@ struct MonitorView: View {
                             .lineLimit(1).fixedSize()
                             .font(.subheadline.weight(chosen ? .semibold : .regular))
                             .foregroundStyle(chosen ? .primary : .secondary)
-                            .padding(.horizontal, wide ? 11 : 8).padding(.vertical, 6)
+                            .padding(.horizontal, names == .all ? 11 : 8).padding(.vertical, 6)
                             .background {
                                 if chosen { Capsule().fill(.tint.opacity(0.28)).matchedGeometryEffect(id: "tab", in: tabSpace) }
                             }
@@ -147,13 +160,48 @@ struct MonitorView: View {
                         .help("monitor.clears_requests_and_logs_from")
                 }
             }
+            // What each tab hands over (`ExportMenu`) comes after this: apart from the trash, not in one piece of glass with it.
+            ToolbarSpacer(.fixed, placement: .primaryAction)
         }
-        // Measured with eight tabs, a session with a long name and every button: 1,220 with names, 900 without.
-        .onGeometryChange(for: Bool.self) {
-            $0.size.width >= 1260
+        .onGeometryChange(for: Int.self) {
+            Int($0.size.width / 10) * 10
         } action: {
-            wide = $0
+            width = $0
         }
         .frame(minWidth: 900, minHeight: 480)
+    }
+}
+
+/// How much the tabs of the toolbar can say, from the room there is.
+enum TabNames {
+    case all, chosen, none
+
+    /// Measured with eight tabs, a session with a long name and every button. `sidebar`: the width of the list on the left,
+    /// when there is one: the toolbar starts after it.
+    init(width: Int, sidebar: Int?) {
+        guard let sidebar else {
+            self = width >= 1280 ? .all : .chosen
+            return
+        }
+        self = width - sidebar >= 1040 ? .all : width - sidebar >= 700 ? .chosen : .none
+    }
+}
+
+private struct NameOrIcon: ViewModifier {
+    let name: Bool
+
+    func body(content: Content) -> some View {
+        if name { content.labelStyle(.titleAndIcon) } else { content.labelStyle(.iconOnly) }
+    }
+}
+
+extension View {
+    /// Says how wide the list on the left is, for the toolbar to know what is left for it.
+    func measuresSidebar(_ model: PanelModel) -> some View {
+        onGeometryChange(for: Int.self) {
+            Int($0.size.width / 10) * 10
+        } action: {
+            if $0 > 0 { model.sidebarWidth = $0 }
+        }
     }
 }
