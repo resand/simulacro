@@ -1,9 +1,7 @@
 # What a pull request must pass: format, tests, and that the app and its library build.
 name: Check
 on:
-  pull_request:
-  push:
-    branches: [main]
+  pull_request: # not again on main: only what passed here gets there, and release.sh checks every version
 permissions:
   contents: read
 concurrency:
