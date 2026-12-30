@@ -78,6 +78,7 @@ extension AppDelegate {
             model.updater.official = words.last != "built"
             model.updater.step = steps[words.last ?? ""] ?? .available
             model.showUpdate()
+        case "about": model.showAbout()
         case "design": model.showDesign()  // opened now so it has loaded by the time it is drawn
         case "monitor":
             let tab = words.count > 1 ? words[1] : ""
@@ -111,7 +112,7 @@ extension AppDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + (model.target.isEmpty ? 4 : 9)) { [self] in  // a device takes longer to answer
             let window =
                 model.newsWindow ?? model.updateWindow ?? model.designWindow ?? model.monitorWindow?.attachedSheet ?? model.monitorWindow
-                ?? model.shownSettings
+                ?? model.shownSettings ?? NSApp.windows.first { $0 != panel && $0.styleMask.contains(.titled) }  // About: made by the Mac
             let shown = window?.contentView ?? panel.contentView
             guard let view = shown, let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { exit(1) }
             view.cacheDisplay(in: view.bounds, to: bitmap)

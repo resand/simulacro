@@ -1064,6 +1064,7 @@
 "settings.guide_state.taken" = "Ahí ya hay una carpeta «simulacro» que no es un enlace. Quítala primero.";
 "about.title" = "Acerca de";
 "about.menu" = "Acerca de Simulacro";
+"about.by" = "Hecho por";
 "about.what" = "Depura y prueba apps de iOS en el simulador: red, pantallas, logs, respuestas simuladas, flujos que se repiten solos y control por agentes de IA. Para apps nativas y, en casi todo, Flutter.";
 "about.version" = "Versión";
 "about.built" = "Compilada";

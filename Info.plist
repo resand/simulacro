@@ -18,6 +18,8 @@
 	<string>0.6.0</string>
 	<key>CFBundleVersion</key>
 	<string>8</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2026 René Sandoval</string>
 	<key>NSCameraUseContinuityCameraDeviceType</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
