@@ -9,6 +9,9 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
+    # Not on the pull request of a version: it only changes the number and the notes, and release.sh checks it all again.
+    # A skipped job counts as passed. Only for a branch of this repository, not one of a fork with that name.
+    if: ${{ !(startsWith(github.head_ref, 'chore/release-') && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
