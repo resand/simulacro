@@ -106,15 +106,24 @@ enum Activity {
         case logs([Item], open: Bool)
         case swipes([Item], open: Bool)
         case gap(before: UUID, seconds: Double)
-        /// Stable while the list is rebuilt around it twice a second.
-        var id: String {
+        /// Stable while the list is rebuilt around it twice a second. Not a text: the list asks for thousands of them.
+        var id: ID {
             switch self {
-            case .item(let item): item.id.uuidString
-            case .logs(let items, _): "logs-" + (items.first?.id.uuidString ?? "")
-            case .swipes(let items, _): "swipes-" + (items.first?.id.uuidString ?? "")
-            case .gap(let before, _): "gap-" + before.uuidString
+            case .item(let item): .item(item.id)
+            case .logs(let items, _): .logs(items.first?.id)
+            case .swipes(let items, _): .swipes(items.first?.id)
+            case .gap(let before, _): .gap(before)
             }
         }
+        enum ID: Hashable {
+            case item(UUID)
+            case logs(UUID?)
+            case swipes(UUID?)
+            case gap(UUID)
+        }
+        /// The one thing the row stands for; nil for a run of them or a pause, which are not chosen.
+        var item: Item? { if case .item(let item) = self { item } else { nil } }
+        var isGap: Bool { if case .gap = self { true } else { false } }
     }
 
     struct Section: Identifiable, Hashable {
@@ -518,12 +527,15 @@ enum Activity {
         }
     }
 
-    static func clock(_ time: Double) -> String {
+    /// Made once: a list asks for the time of every row it draws.
+    private static let clockFormat = {
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.dateFormat = "HH:mm:ss.SSS"
-        return format.string(from: Date(timeIntervalSince1970: time))
-    }
+        format.timeZone = .autoupdatingCurrent
+        return format
+    }()
+    static func clock(_ time: Double) -> String { clockFormat.string(from: Date(timeIntervalSince1970: time)) }
 
     /// The timeline as text for an agent, fixed English. Requests carry no query, headers or bodies; of the logs only
     /// the errors go, because an app prints whatever it likes there, keys included.

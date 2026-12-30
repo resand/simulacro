@@ -21,7 +21,7 @@ If Simulacro is in use, build elsewhere: `APP=<folder>/Simulacro.app NO_OPEN=1 .
 
 ## Do not
 
-- **Expose anything to a network.** No ports, tunnels, Bonjour or telemetry. MCP is stdio only. The one connection is `Update.swift`, to GitHub, when the person presses Check for Updates: do not add another, start it by itself or offer it to agents.
+- **Expose anything to a network.** No ports, tunnels, Bonjour or telemetry. MCP is stdio only. The one connection is `Update.swift`, to GitHub, when the app opens (a setting turns it off) or the person presses Check for Updates; it downloads only when told to. Do not add another, or offer it to agents.
 - **Touch the person's apps or devices.** Do not relaunch, uninstall or change them, shut down their simulator, or cause a permission or administrator prompt. Test in `TestApp/`; launching it also takes their app from the front, so say so.
 - **Let decrypted bodies leave the monitor.** They are not saved in the session, exported or given to an agent.
 - **Record what is typed in a session**, or read a secure field, not even in a flow (`${PASSWORD}`).

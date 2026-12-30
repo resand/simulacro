@@ -61,7 +61,6 @@
 "common.system" = "System";
 "monitor.all" = "All";
 "monitor.errors" = "Errors";
-"monitor.copy_all" = "Copy All";
 "monitor.response" = "Response";
 "monitor.filter_by_url" = "Filter by URL";
 "common.errors_only" = "Errors Only";
@@ -191,7 +190,7 @@
 "settings.from_xcode" = "From Xcode";
 "settings.paste_the_connection_code_once" = "Paste the connection code once at your app's launch. It only acts in debug builds for the simulator.";
 "settings.the_code_contains_a_path" = "The code holds no path of this Mac and only runs in debug builds on the simulator: it can go in a shared repository.";
-"monitor.export" = "Export…";
+"monitor.export" = "Export";
 "monitor.saves_the_whole_sessions_log" = "Saves the whole session's log to a text file, with the current filter";
 "panel.slow_animations" = "Slow Animations";
 "panel.connected_apps_animations_run_five" = "Connected apps' animations run five times slower, to inspect them";
@@ -618,7 +617,6 @@
 "appinfo.none" = "Nothing to show";
 "appinfo.none_help" = "Choose an app installed in the booted simulator, in the panel's header";
 "appinfo.device_help" = "The device did not answer for this app. Check that it is unlocked and connected, and press Refresh.";
-"appinfo.copy" = "Copy all";
 "appinfo.copy_help" = "Everything as text, in English";
 "appinfo.group.general" = "General";
 "appinfo.group.build" = "Build";
@@ -734,7 +732,17 @@
 "monitor.findings_count" = "%d findings: calls that fail, repeat in a burst, are slow or are made the most";
 "monitor.export_endpoints" = "Endpoints as JSON";
 "monitor.export_endpoints_help" = "One entry per endpoint: method, host, path, names of the query parameters, statuses seen, calls and times. No values, headers or bodies.";
-"monitor.export_requests_help" = "Export the requests shown";
+"monitor.export_help" = "Copy or save what this tab shows";
+"monitor.logs_copy_help" = "The messages in the list, as filtered";
+"monitor.screen_copy_help" = "The screens and all their elements, with identifiers and labels";
+"monitor.copy_text" = "Copy as Text";
+"monitor.copy_text_count" = "Copy %d Requests as Text";
+"monitor.save_text" = "Save as Text…";
+"monitor.text_help" = "Whole requests: address, status, headers and bodies both ways, as they travelled. Tokens included.";
+"monitor.export_listed" = "In the list: %d";
+"monitor.export_chosen" = "Chosen: %d";
+"monitor.too_big" = "Too much to copy";
+"monitor.too_big_help" = "It is about %@, and the app you paste it into could stop answering. Save it to a file instead.";
 "monitor.visual" = "On the screen";
 "monitor.visual_help" = "Shows the screen with what VoiceOver reads outlined, instead of the list: green where there is a label, dashed red where something needs a look";
 "monitor.visual_summary" = "%d elements read by VoiceOver, %d to review";
@@ -1069,7 +1077,7 @@
 "about.see" = "Show";
 "about.license" = "License (open source, MIT)";
 "about.open" = "Open";
-"about.local" = "Simulacro works on this Mac only: it sends nothing about you or your apps, and nothing in it listens on the network. It uses the internet only when you check for updates, to ask GitHub.";
+"about.local" = "Simulacro works on this Mac only: it sends nothing about you or your apps, and nothing in it listens on the network. It uses the internet only for updates: to ask GitHub whether there is one, when it opens or when you check, and to download it if you say so.";
 "menu.close_window" = "Close";
 
 "panel.code_copied" = "Connection code copied";
@@ -1193,7 +1201,6 @@
 "memory.searching" = "Looking for leaks…";
 "memory.compare" = "Compare from here";
 "memory.compare_help" = "Counts from this moment: use the app, refresh, and see what grew";
-"memory.copy" = "Copy report";
 "memory.copy_help" = "Copies everything here as text: types and numbers, never what the objects hold";
 "memory.in_use" = "Memory in use";
 "memory.flutter" = "Only the native part of this Flutter app is counted: Dart did not answer.";
@@ -1246,6 +1253,13 @@
 "update.failed" = "Could not look for updates";
 "update.retry" = "Try Again";
 "update.page" = "Open Download Page";
+"update.later" = "Later";
+"update.to" = "Update to %@…";
+"update.auto_title" = "Look for updates when Simulacro opens";
+"update.auto_help" = "Asks GitHub which version is the latest. Nothing is downloaded until you say so.";
+"menu.help" = "Help";
+"menu.report" = "Send Feedback or Report a Problem…";
+"menu.star" = "Star It on GitHub";
 "update.no_internet" = "GitHub did not answer. Check your internet connection.";
 "update.too_many" = "GitHub has had too many questions from your network. Try again in an hour.";
 "update.bad_answer" = "GitHub answered something unexpected.";

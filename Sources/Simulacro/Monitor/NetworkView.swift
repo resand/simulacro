@@ -7,17 +7,10 @@ struct NetworkView: View {
     @Bindable var model: PanelModel
     /// Set to show the detail of this one request and nothing else (the sheet a flow screen opens).
     var single: NetEntry?
-    @State private var selection: NetEntry.ID?
     @State private var resending: Resend?
-    @State private var filter = ""
-    @State private var onlyErrors = false
-    @State private var method = ""  // "" = all
-    @State private var host = ""  // "" = all domains
     @AppStorage("network.grouped") private var grouped = true
     @AppStorage("monitor.sidebar") private var sidebar = true
     @State private var findingsShown = false
-    /// The bodies of the request on show that could be read, and whose they are.
-
     @AppStorage("network.decrypted") private var clear = true  // the choice of `BodyCard`
 
     /// The methods that appear in this session, for the filter.
@@ -29,37 +22,36 @@ struct NetworkView: View {
             .sorted { ($0.count, $1.name) > ($1.count, $0.name) }
     }
 
+    private var filters: MonitorFilters.Requests { model.filters.requests }
+
     /// The filters applied, in words, to see them without opening the menu.
     private var active: [String] {
-        [filter, host, method, onlyErrors ? L("common.errors_only") : ""].filter { !$0.isEmpty }
+        [filters.text, filters.host, filters.method, filters.onlyErrors ? L("common.errors_only") : ""].filter { !$0.isEmpty }
     }
 
     /// Most recent first.
     private var shown: [NetEntry] {
-        model.requests.reversed().filter {
-            (filter.isEmpty || $0.url.localizedCaseInsensitiveContains(filter)) && (!onlyErrors || $0.failed)
-                && (method.isEmpty || $0.method == method) && (host.isEmpty || $0.host == host)
+        model.requests.reversed().filter(filters.matches)
+    }
+
+    /// The rows chosen when they are several, of the ones in the list. One alone is just the one being read.
+    private var several: [NetEntry] {
+        guard filters.chosen.count > 1 else { return [] }
+        let rows = shown.filter { filters.chosen.contains($0.id) }
+        return rows.count > 1 ? rows : []
+    }
+
+    /// What is copied or exported: the rows chosen or, without several, all the ones in the list.
+    private var exported: [NetEntry] { several.isEmpty ? shown : several }
+
+    /// Whole requests as text, oldest first, as they happened; the list has them the other way round.
+    private func text(_ entries: [NetEntry]) -> Exported {
+        Exported(model.exportName("requests"), size: entries.reduce(0) { $0 + $1.weight }) {
+            NetEntry.report(entries.reversed(), body: Self.pretty)
         }
     }
-
-    /// Saves the requests being shown as a HAR file, oldest first.
-    private func exportHAR() {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [UTType(filenameExtension: "har") ?? .json]
-        panel.nameFieldStringValue = "\(model.session?.name ?? "requests")-\(Simctl.stamp(model.session?.start ?? Date())).har"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        // Only the user can read it: it carries the same tokens as the session.
-        do { try HAR.export(shown.reversed()).write(to: url, options: [.atomic]) } catch { NSAlert(error: error).runModal() }
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-    }
-
-    private func exportEndpoints() {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "\(model.session?.name ?? "requests")-endpoints.json"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try NetFindings.endpoints(shown).write(to: url, options: [.atomic]) } catch { NSAlert(error: error).runModal() }
-    }
+    private func copyText(_ entries: [NetEntry]) { Task { await model.exporter.copy(text(entries)) } }
+    private func saveText(_ entries: [NetEntry]) { Task { await model.exporter.save(text(entries)) } }
 
     /// By domain, in the order of its most recent request.
     private var groups: [(host: String, entries: [NetEntry])] {
@@ -80,7 +72,7 @@ struct NetworkView: View {
 
     private var browser: some View {
         NavigationSplitView(columnVisibility: Binding(get: { sidebar ? .all : .detailOnly }, set: { sidebar = $0 != .detailOnly })) {
-            List(selection: $selection) {
+            List(selection: $model.filters.requests.chosen) {
                 if grouped {
                     ForEach(groups, id: \.host) { group in
                         Section {
@@ -92,14 +84,14 @@ struct NetworkView: View {
                                 Text("\(group.entries.count)").monospacedDigit()
                                 // Shortcut for the domain filter: show only this one, or go back to all.
                                 Button(
-                                    L(host.isEmpty ? "monitor.show_only_this_domain" : "monitor.show_all_domains"),
-                                    systemImage: host.isEmpty
+                                    L(filters.host.isEmpty ? "monitor.show_only_this_domain" : "monitor.show_all_domains"),
+                                    systemImage: filters.host.isEmpty
                                         ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill"
                                 ) {
-                                    host = host.isEmpty ? group.host : ""
+                                    model.filters.requests.host = filters.host.isEmpty ? group.host : ""
                                 }
                                 .labelStyle(.iconOnly).buttonStyle(.borderless)
-                                .help(L(host.isEmpty ? "monitor.show_only_this_domain" : "monitor.show_all_domains"))
+                                .help(L(filters.host.isEmpty ? "monitor.show_only_this_domain" : "monitor.show_all_domains"))
                             }
                         }
                     }
@@ -110,36 +102,50 @@ struct NetworkView: View {
             .task(id: "\(model.requests.first?.id.uuidString ?? "") \(model.requests.count) \(model.decryptor.changes)") {
                 await model.decryptor.read(model.requests)
             }
+            // A list made again highlights only the first of several chosen rows, whatever is set afterwards: rather than say
+            // "Chosen: 3" over one, several are let go. One alone comes back as it was.
+            .onDisappear { if filters.chosen.count > 1 { model.filters.requests.chosen = [] } }
+            .contextMenu(forSelectionType: NetEntry.ID.self) { ids in
+                let rows = shown.filter { ids.contains($0.id) }
+                if !rows.isEmpty {
+                    Button(copyTitle(rows.count), systemImage: "doc.on.doc") { copyText(rows) }
+                    Button("monitor.save_text", systemImage: "square.and.arrow.down") { saveText(rows) }
+                }
+            }
             .overlay {
                 if shown.isEmpty, !model.requests.isEmpty { Text("activity.no_match").font(.callout).foregroundStyle(.secondary) }
             }
             .scrollEdgeEffectStyle(.hard, for: .bottom)  // what passes under the filter capsule is blurred and does not mix with its text
-            .searchable(text: $filter, placement: .sidebar, prompt: "monitor.filter_by_url")
+            .searchable(text: $model.filters.requests.text, placement: .sidebar, prompt: "monitor.filter_by_url")
             // "bar" and not "inset": that way the system applies the edge effect to the content passing underneath.
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 // A single piece of glass floating over the list (the list passes underneath), instead of an
                 // opaque bar with loose controls: all the filters in one menu and, beside it, what is applied.
                 HStack(spacing: 8) {
                     Menu {
-                        Picker("monitor.domain", selection: $host) {
+                        Picker("monitor.domain", selection: $model.filters.requests.host) {
                             Text("monitor.all_domains").tag("")
                             ForEach(hosts, id: \.name) { Text(verbatim: "\($0.name) (\($0.count))").tag($0.name) }
                         }
-                        Picker("monitor.method", selection: $method) {
+                        Picker("monitor.method", selection: $model.filters.requests.method) {
                             Text("monitor.all_methods").tag("")
                             ForEach(methods, id: \.self) { Text(verbatim: $0).tag($0) }
                         }
-                        Toggle("common.errors_only", isOn: $onlyErrors)
+                        Toggle("common.errors_only", isOn: $model.filters.requests.onlyErrors)
                         Divider()
                         Toggle("monitor.group_by_domain", isOn: $grouped)
                     } label: {
                         Label(
                             "monitor.filters",
-                            systemImage: active.isEmpty ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
+                            systemImage: active.isEmpty ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                     }
                     .menuStyle(.borderlessButton).fixedSize()
                     Text(verbatim: active.isEmpty ? L("monitor.no_filters") : active.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    if !active.isEmpty {
+                        Button("monitor.clear_filters", systemImage: "xmark.circle.fill") { model.filters.requests.clear() }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("monitor.clear_filters")
+                    }
                     Spacer(minLength: 0)
                     // Says before it is opened whether there is anything: how many findings, and whether any is a failure.
                     let found = NetFindings.find(in: model.requests)
@@ -157,29 +163,19 @@ struct NetworkView: View {
                     .help(found.isEmpty ? L("monitor.findings_none") : String(format: L("monitor.findings_count"), found.count))
                     .accessibilityLabel(Text(verbatim: L("monitor.findings") + ", \(found.count)"))
                     .popover(isPresented: $findingsShown, arrowEdge: .top) { findings }
-                    Menu("monitor.export", systemImage: "square.and.arrow.up") {
-                        Button("monitor.export_har") { exportHAR() }.help("monitor.export_har_help")
-                        Button("monitor.export_endpoints") { exportEndpoints() }.help("monitor.export_endpoints_help")
-                    }
-                    .labelStyle(.iconOnly).menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                    .disabled(shown.isEmpty).help("monitor.export_requests_help")
-                    if !active.isEmpty {
-                        Button("monitor.clear_filters", systemImage: "xmark.circle.fill") {
-                            filter = ""
-                            host = ""
-                            method = ""
-                            onlyErrors = false
-                        }
-                        .labelStyle(.iconOnly).buttonStyle(.borderless).help("monitor.clear_filters")
-                    }
                 }
                 .glassBar()
                 // On switching session the chosen domain may no longer exist: without this the list would be empty for no visible reason.
-                .onChange(of: hosts.map(\.name)) { _, names in if !host.isEmpty, !names.contains(host) { host = "" } }
+                .onChange(of: hosts.map(\.name), initial: true) { _, names in
+                    if !filters.host.isEmpty, !names.contains(filters.host) { model.filters.requests.host = "" }
+                }
             }
+            .measuresSidebar(model)
             .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 520)
         } detail: {
-            if let entry = model.requests.first(where: { $0.id == selection }) ?? picked {
+            if !several.isEmpty {
+                chosen(several)
+            } else if let entry = model.requests.first(where: { filters.chosen.contains($0.id) }) ?? picked {
                 detail(entry)
             } else {
                 if model.requests.isEmpty {
@@ -194,6 +190,49 @@ struct NetworkView: View {
                     }
                 }
             }
+        }
+        .toolbar { ToolbarItem(placement: .primaryAction) { export } }
+    }
+
+    private var export: some View {
+        let entries = exported
+        return ExportMenu(
+            exporter: model.exporter, enabled: !entries.isEmpty,
+            title: String(format: L(several.isEmpty ? "monitor.export_listed" : "monitor.export_chosen"), entries.count),
+            help: "monitor.text_help", text: { text(entries) },
+            more: { formats(entries) })
+    }
+
+    /// What only requests can also be saved as.
+    @ViewBuilder private func formats(_ entries: [NetEntry]) -> some View {
+        Button("monitor.export_har") {
+            let har = Exported(name: model.exportName("requests"), type: UTType(filenameExtension: "har") ?? .json) {
+                HAR.export(entries.reversed())
+            }
+            Task { await model.exporter.save(har) }
+        }
+        .help("monitor.export_har_help")
+        Button("monitor.export_endpoints") {
+            let list = Exported(name: model.exportName("endpoints"), type: .json) { NetFindings.endpoints(entries) }
+            Task { await model.exporter.save(list) }
+        }
+        .help("monitor.export_endpoints_help")
+    }
+
+    /// "Copy" for one, with the number for more.
+    private func copyTitle(_ count: Int) -> String {
+        count == 1 ? L("monitor.copy_text") : String(format: L("monitor.copy_text_count"), count)
+    }
+
+    /// In place of the detail while several rows are chosen: what can be done with all of them.
+    private func chosen(_ entries: [NetEntry]) -> some View {
+        ContentUnavailableView {
+            Label(String(format: L("monitor.export_chosen"), entries.count), systemImage: "checklist")
+        } description: {
+            Text("monitor.text_help")
+        } actions: {
+            Button("monitor.copy_text", systemImage: model.exporter.copied ? "checkmark" : "doc.on.doc") { copyText(entries) }
+            Button("monitor.save_text", systemImage: "square.and.arrow.down") { saveText(entries) }
         }
     }
 
@@ -221,7 +260,7 @@ struct NetworkView: View {
                     Text(entry.path).lineLimit(1).truncationMode(.middle)
                     if entry.source == "web" { chip("WEB") }
                     if entry.mocked == true { chip(L("monitor.mocked").uppercased()) }
-                    if let locked = model.decryptor.known[entry.id]?.locked { padlock(locked, chosen: selection == entry.id) }
+                    if let locked = model.decryptor.known[entry.id]?.locked { padlock(locked, chosen: filters.chosen.contains(entry.id)) }
                 }
                 Text((showHost ? entry.host + " · " : "") + "\(entry.clock) · \(entry.ms) ms")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -282,8 +321,10 @@ struct NetworkView: View {
                             Text(verbatim: L("monitor.finding.\(kind)")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                             ForEach(found.filter { $0.kind == kind }) { finding in
                                 Button {
-                                    filter = finding.path
-                                    onlyErrors = kind == "failures"
+                                    // The findings are of the whole session: a domain or method left on could hide them all.
+                                    model.filters.requests.clear()
+                                    model.filters.requests.text = finding.path
+                                    model.filters.requests.onlyErrors = kind == "failures"
                                     findingsShown = false
                                 } label: {
                                     HStack(spacing: 8) {

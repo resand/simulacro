@@ -19,7 +19,7 @@ Debugging an iOS app in the simulator usually means juggling separate tools: a p
 - **Repeat what you did:** record a flow as text, edit it on a board and run it again.
 - **Use it from a script or an agent:** the same tools as a command and as a local MCP server.
 
-Everything stays on your Mac: no account, no telemetry, no open ports. The internet is used only when you ask for updates.
+Everything stays on your Mac: no account, no telemetry, no open ports. The internet is used only for updates, and you can turn that off.
 
 **Contents:** [Install](#install-and-open) · [Panel](#the-panel) · [Connecting an app](#connecting-an-app) · [Monitor](#monitor) · [Flows](#flows) · [Command](#command-for-scripts-and-agents) · [Agents](#agents-mcp) · [Limits](#known-limits) · [Development](#development)
 
@@ -49,13 +49,13 @@ The app is signed with a Developer ID and notarized by Apple: the first launch o
 
 **Why Applications.** macOS runs a downloaded app that was never moved from a temporary folder that changes on every launch, so a path taken from there (the terminal command's link, the line you register in an agent) would stop working. Settings says so when it happens, instead of offering that path. Without an administrator account, an `Applications` folder in your home (`~/Applications`) works the same.
 
-Nothing else is needed: Simulacro asks for no administrator rights (only the optional `simulacro` terminal command does, to write its link in `/usr/local/bin`) and opens no network connection until you check for updates.
+Nothing else is needed: Simulacro asks for no administrator rights (only the optional `simulacro` terminal command does, to write its link in `/usr/local/bin`) and its only network connection is the one to look for updates.
 
 ### Updating
 
-**Check for Updates…**, in the menu bar menu and in **Settings ▸ About**, asks GitHub for the latest release and shows what it brings. **Update and Reopen** downloads it, replaces Simulacro in the folder it is in, puts the one you had in the Trash and opens the new one on what changed. Your sessions, flows and settings are not inside the app and stay as they are.
+When it opens, Simulacro asks GitHub whether there is a newer release. If there is, it shows what it brings once, to update or leave for later; after that, a dot in the menu bar icon and on the panel's gear says that it is still there. **Check for Updates…**, in the menu bar menu and in **Settings ▸ About**, asks whenever you want. **Update and Reopen** downloads it, replaces Simulacro in the folder it is in, puts the one you had in the Trash and opens the new one on what changed. Your sessions, flows and settings are not inside the app and stay as they are.
 
-- **Only when you ask.** Simulacro never looks by itself. GitHub sees what it sees of any download, your IP address, and the name "Simulacro"; nothing about you, your apps or your version is sent.
+- **Nothing is downloaded until you say so,** and **Settings ▸ About ▸ Look for updates when Simulacro opens** turns the question off. GitHub sees what it sees of any download, your IP address, and the name "Simulacro"; nothing about you, your apps or your version is sent.
 - **Checked before anything is replaced:** the file is the one GitHub announced (SHA-256), is signed by the same developer, is notarized by Apple and is newer than yours. If something is not right, the one you have stays.
 - **No administrator password.** In a folder you cannot write to, it says so and opens the download page.
 - **A copy you built yourself** is told about the new version and never replaced.
@@ -323,7 +323,9 @@ In SwiftUI, actions are unnamed closures and there is no class per control: you 
 - **Measure and compare (panel ▸ Simulator):** a screenshot of the simulator to work on: lay a design image over it (opacity or difference), a grid in points, draggable guides with the gaps between them, and a magnifier that gives the colour under the pointer as hex or SwiftUI code. It is a still that refreshes, so it needs no screen-recording permission.
 - **Screenshot look (Settings ▸ Captures):** a generic device frame, a background (a preset, your own colour or two-colour gradient, or a picture you choose) and a proportion (1:1, 4:3, 16:9, 9:16) applied to every screenshot.
 - **Accessibility check (Inspector tab):** controls without a label, touch targets under 44×44 pt, controls that share a name and low contrast. **On the screen** swaps the list for a picture of the screen with what VoiceOver reads outlined (green: labelled; dashed red: something to review); click an outline to see how it is read. The tab follows the app: moving to another screen refreshes it.
-- **Findings (Network tab, the light bulb):** per endpoint, the requests that fail, repeat within five seconds, are slow or are called most. **Copy for an agent** gives them as text with no query, headers or bodies. **Export** writes a HAR (everything) or the endpoints as JSON (shape only: no values, headers or bodies).
+- **Findings (Network tab, the light bulb):** per endpoint, the requests that fail, repeat within five seconds, are slow or are called most. **Copy for an agent** gives them as text with no query, headers or bodies. The share button also writes a HAR (everything) or the endpoints as JSON (shape only: no values, headers or bodies).
+- **Copy or save (the share button of the toolbar):** in every tab but Flows, what it shows as text: the activity for an agent, the log, the screen with its elements, the stored data or the answer to a query, the memory report, the app's details. In Logs the file has the whole session.
+- **Copy or export many (Network tab):** what is in the list, as filtered, or only the rows you choose (⌘-click, ⇧-click or ⌘A): as text with headers and bodies, copied or saved, as a HAR or as endpoints. Above 5 MB it is saved instead of copied. Bodies go as they travelled and tokens are included.
 - **Flows board:** drag the empty board to move around, drag screens and notes to arrange them, and undo with ⌘Z. While a flow runs, a bar shows the step it is on, the time and **Stop**. A request in a screen's details opens in a sheet with its bodies and headers. Exporting leaves the logs out unless you tick them.
 - **Menu bar:** what the actions act on (app, state, device), and **Open the monitor at** for each tab.
 - **Tools (Settings):** what an error code means; the size of DerivedData per project and of the SwiftUI previews cache, with a button that moves them to the Trash.

@@ -6,8 +6,8 @@ import UniformTypeIdentifiers
 /// elements with their identifier. It is a snapshot: ask again with Refresh.
 struct ScreenView: View {
     @Bindable var model: PanelModel
-    @State private var filter = ""
-    @State private var onlyIdentified = false
+    private var filter: String { model.filters.screen.text }
+    private var onlyIdentified: Bool { model.filters.screen.onlyIdentified }
     /// The right column as a picture of the screen with its elements outlined, instead of as a list.
     @AppStorage("screen.visual") private var visual = false
     @State private var picked: ScreenInfo.Element.ID?
@@ -166,7 +166,7 @@ struct ScreenView: View {
         }
         .animation(.smooth(duration: 0.2), value: model.readingAnother)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .searchable(text: $filter, prompt: "monitor.filter_by_identifier_or_label")
+        .searchable(text: $model.filters.screen.text, prompt: "monitor.filter_by_identifier_or_label")
         .safeAreaBar(edge: .top, spacing: 0) {  // the system blurs what scrolls under it
             HStack {
                 Button("monitor.refresh", systemImage: "arrow.clockwise") { model.refreshInspector() }
@@ -183,17 +183,26 @@ struct ScreenView: View {
                 .help("monitor.while_on_what_you_tap")
                 Toggle("monitor.visual", systemImage: visual ? "rectangle.dashed.badge.record" : "rectangle.dashed", isOn: $visual)
                     .toggleStyle(.button).help("monitor.visual_help")
-                Toggle("monitor.only_with_identifier", isOn: $onlyIdentified)
+                Toggle("monitor.only_with_identifier", isOn: $model.filters.screen.onlyIdentified)
                 if !model.screenNote.isEmpty, model.screen != nil {
                     Text(model.screenNote).font(.caption).foregroundStyle(.orange).lineLimit(1)
                 }
                 Spacer()
                 if let screen = model.screen {
                     Text(Date(timeIntervalSince1970: screen.time).formatted(date: .omitted, time: .standard)).foregroundStyle(.secondary)
-                    Button("monitor.copy_all", systemImage: "doc.on.doc") { copy(screen.text) }
                 }
             }
             .glassBar()
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                ExportMenu(
+                    exporter: model.exporter, enabled: model.screen != nil, help: "monitor.screen_copy_help",
+                    text: {
+                        let screen = model.screen
+                        return Exported(model.exportName("screen", now: true)) { screen?.text ?? "" }
+                    })
+            }
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
         // The reading follows the app: moving to another screen refreshes it without pressing Refresh. At once when the

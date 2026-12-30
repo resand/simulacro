@@ -61,7 +61,6 @@
 "common.system" = "Sistema";
 "monitor.all" = "Todo";
 "monitor.errors" = "Errores";
-"monitor.copy_all" = "Copiar todo";
 "monitor.response" = "Respuesta";
 "monitor.filter_by_url" = "Filtrar por URL";
 "common.errors_only" = "Solo errores";
@@ -191,7 +190,7 @@
 "settings.from_xcode" = "Desde Xcode";
 "settings.paste_the_connection_code_once" = "Pega una vez el código de conexión al arrancar tu app. Solo actúa en compilaciones de depuración para el simulador.";
 "settings.the_code_contains_a_path" = "El código no lleva rutas de este Mac y solo actúa en compilaciones de depuración en el simulador: puede ir en un repositorio compartido.";
-"monitor.export" = "Exportar…";
+"monitor.export" = "Exportar";
 "monitor.saves_the_whole_sessions_log" = "Guarda en un archivo de texto los logs de toda la sesión, con el filtro actual";
 "panel.slow_animations" = "Animaciones lentas";
 "panel.connected_apps_animations_run_five" = "Las animaciones de las apps conectadas van cinco veces más despacio, para revisarlas";
@@ -618,7 +617,6 @@
 "appinfo.none" = "Nada que mostrar";
 "appinfo.none_help" = "Elige en la cabecera del panel una app instalada en el simulador arrancado";
 "appinfo.device_help" = "El dispositivo no contestó por esta app. Comprueba que esté desbloqueado y conectado, y pulsa Actualizar.";
-"appinfo.copy" = "Copiar todo";
 "appinfo.copy_help" = "Todo como texto, en inglés";
 "appinfo.group.general" = "General";
 "appinfo.group.build" = "Compilación";
@@ -734,7 +732,17 @@
 "monitor.findings_count" = "%d hallazgos: llamadas que fallan, se repiten seguidas, tardan o son las más frecuentes";
 "monitor.export_endpoints" = "Endpoints en JSON";
 "monitor.export_endpoints_help" = "Una entrada por endpoint: método, host, ruta, nombres de los parámetros, estados vistos, llamadas y tiempos. Sin valores, cabeceras ni cuerpos.";
-"monitor.export_requests_help" = "Exportar las peticiones mostradas";
+"monitor.export_help" = "Copiar o guardar lo que muestra esta pestaña";
+"monitor.logs_copy_help" = "Los mensajes de la lista, con el filtro puesto";
+"monitor.screen_copy_help" = "Las pantallas y todos sus elementos, con identificadores y etiquetas";
+"monitor.copy_text" = "Copiar como texto";
+"monitor.copy_text_count" = "Copiar %d peticiones como texto";
+"monitor.save_text" = "Guardar como texto…";
+"monitor.text_help" = "Peticiones completas: dirección, estado, cabeceras y cuerpos de ida y vuelta, tal como viajaron. Incluye tokens.";
+"monitor.export_listed" = "En la lista: %d";
+"monitor.export_chosen" = "Elegidas: %d";
+"monitor.too_big" = "Es demasiado para copiarlo";
+"monitor.too_big_help" = "Son unos %@ y la app donde lo pegues podría dejar de responder. Mejor guárdalo en un archivo.";
 "monitor.visual" = "Sobre la pantalla";
 "monitor.visual_help" = "Muestra la pantalla con lo que lee VoiceOver marcado, en vez de la lista: verde donde hay etiqueta, rojo discontinuo donde hay algo que revisar";
 "monitor.visual_summary" = "%d elementos que lee VoiceOver, %d por revisar";
@@ -1069,7 +1077,7 @@
 "about.see" = "Ver";
 "about.license" = "Licencia (código abierto, MIT)";
 "about.open" = "Abrir";
-"about.local" = "Simulacro funciona solo en este Mac: no envía nada tuyo ni de tus apps, y nada en él escucha en la red. Solo usa internet cuando buscas actualizaciones, para preguntar a GitHub.";
+"about.local" = "Simulacro funciona solo en este Mac: no envía nada tuyo ni de tus apps, y nada en él escucha en la red. Solo usa internet para las actualizaciones: para preguntar a GitHub si hay una, al abrirse o cuando la buscas, y para descargarla si tú lo dices.";
 "menu.close_window" = "Cerrar";
 
 "panel.code_copied" = "Código de conexión copiado";
@@ -1193,7 +1201,6 @@
 "memory.searching" = "Buscando fugas…";
 "memory.compare" = "Comparar desde aquí";
 "memory.compare_help" = "Cuenta desde este momento: usa la app, actualiza y mira qué creció";
-"memory.copy" = "Copiar informe";
 "memory.copy_help" = "Copia todo esto como texto: tipos y números, nunca lo que guardan los objetos";
 "memory.in_use" = "Memoria en uso";
 "memory.flutter" = "Solo se cuenta la parte nativa de esta app Flutter: Dart no contestó.";
@@ -1246,6 +1253,13 @@
 "update.failed" = "No se pudieron buscar actualizaciones";
 "update.retry" = "Reintentar";
 "update.page" = "Abrir la página de descarga";
+"update.later" = "Más tarde";
+"update.to" = "Actualizar a la %@…";
+"update.auto_title" = "Buscar actualizaciones al abrir Simulacro";
+"update.auto_help" = "Pregunta a GitHub cuál es la última versión. No se descarga nada hasta que lo digas.";
+"menu.help" = "Ayuda";
+"menu.report" = "Enviar comentarios o reportar un problema…";
+"menu.star" = "Dar una estrella en GitHub";
 "update.no_internet" = "GitHub no respondió. Revisa tu conexión a internet.";
 "update.too_many" = "GitHub recibió demasiadas consultas desde tu red. Vuelve a intentarlo en una hora.";
 "update.bad_answer" = "GitHub respondió algo inesperado.";

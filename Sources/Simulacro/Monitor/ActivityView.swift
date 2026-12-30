@@ -5,10 +5,9 @@ import SwiftUI
 /// tabs answer "which requests" or "which logs"; this one answers "what happened, and what came before it".
 struct ActivityView: View {
     @Bindable var model: PanelModel
-    @State private var search = ""
-    @State private var kinds: Set<String> = []
-    @State private var onlyFailed = false
-    @State private var copied = false
+    private var search: String { model.filters.timeline.text }
+    private var kinds: Set<String> { model.filters.timeline.kinds }
+    private var onlyFailed: Bool { model.filters.timeline.onlyFailed }
     @AppStorage("activity.follow") private var follow = true
     @AppStorage("activity.details") private var details = true
     /// Off: ordinary logs are folded into one line per run, so screens, taps, requests and errors can be followed.
@@ -55,9 +54,17 @@ struct ActivityView: View {
         .onChange(of: model.activity.last { $0.kind == "mark" }?.id) { _, mark in
             if naming, let mark { model.activitySelection = mark }
         }
-        .searchable(text: $search, prompt: "activity.search")
+        .searchable(text: $model.filters.timeline.text, prompt: "activity.search")
         .safeAreaBar(edge: .top, spacing: 0) { bar(groups) }
         .scrollEdgeEffectStyle(.hard, for: .top)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                // Not "as text", like the others: it leaves things out on purpose.
+                ExportMenu(
+                    exporter: model.exporter, enabled: !groups.isEmpty, copyName: "activity.copy_for_agent", help: "activity.copy_help",
+                    text: { Exported(model.exportName("activity")) { Activity.text(groups) } })
+            }
+        }
         // The system's own column: it resizes, folds and carries the window's glass without drawing any here.
         .inspector(isPresented: $details) {
             detail.inspectorColumnWidth(min: 320, ideal: 460, max: 760)
@@ -76,14 +83,21 @@ struct ActivityView: View {
                 ForEach(sections) { section in
                     Section {
                         ForEach(section.rows) { row in
-                            switch row {
-                            case .item(let item):
-                                self.row(item, effect: effects.contains(item.id)).tag(item.id).id(row.id)
-                                    .contextMenu { menu(for: item) }
-                            case .logs(let items, let isOpen): folded(items, open: isOpen).id(row.id).selectionDisabled()
-                            case .swipes(let items, let isOpen): swipes(items, open: isOpen).id(row.id).selectionDisabled()
-                            case .gap(_, let seconds): gap(seconds).id(row.id).selectionDisabled()
+                            // One stack for every kind of row: with the `switch` on its own the list cannot tell that each is
+                            // a single view, and it counts all the ones before it for each. A thousand held the window for 3 s.
+                            HStack(spacing: 0) {
+                                switch row {
+                                case .item(let item): self.row(item, effect: effects.contains(item.id))
+                                case .logs(let items, let isOpen): folded(items, open: isOpen)
+                                case .swipes(let items, let isOpen): swipes(items, open: isOpen)
+                                case .gap(_, let seconds): gap(seconds)
+                                }
                             }
+                            // Here and not inside: the stack does not hand these on to the list.
+                            .listRowBackground(row.item.map { effects.contains($0.id) } == true ? Color.accentColor.opacity(0.10) : nil)
+                            .listRowSeparator(row.isGap ? .hidden : .automatic)
+                            .tag(row.item?.id ?? Activity.beforeID).selectionDisabled(row.item == nil)
+                            .contextMenu { if let item = row.item { menu(for: item) } }
                         }
                     } header: {
                         header(section.group, effect: section.group.screen.map { effects.contains($0.id) } ?? false)
@@ -216,7 +230,6 @@ struct ActivityView: View {
             }
         }
         .padding(.vertical, 1)
-        .listRowBackground(effect ? Color.accentColor.opacity(0.10) : nil)
     }
 
     /// A run of ordinary logs as one line: how many, and the last one as a hint of what they say.
@@ -266,7 +279,7 @@ struct ActivityView: View {
                 .font(.caption).foregroundStyle(.secondary).fixedSize()
             VStack { Divider() }
         }
-        .padding(.vertical, 2).listRowSeparator(.hidden)
+        .padding(.vertical, 2)
     }
 
     /// Whole when it fits; then without the count and the words of the filter; and only then with icons alone.
@@ -298,7 +311,7 @@ struct ActivityView: View {
                     .disabled(count == 0)
                 }
                 Divider()
-                Toggle("activity.only_failed", systemImage: "exclamationmark.triangle", isOn: $onlyFailed)
+                Toggle("activity.only_failed", systemImage: "exclamationmark.triangle", isOn: $model.filters.timeline.onlyFailed)
                 Divider()
                 Toggle("activity.thumbs", systemImage: "photo", isOn: $thumbs)
             } label: {
@@ -311,8 +324,8 @@ struct ActivityView: View {
                 // What is applied, in words, and the way out next to it.
                 if !compact { Text(verbatim: summary).font(.callout).foregroundStyle(.secondary).fixedSize() }
                 Button("monitor.clear_filters", systemImage: "xmark.circle.fill") {
-                    kinds = []
-                    onlyFailed = false
+                    model.filters.timeline.kinds = []
+                    model.filters.timeline.onlyFailed = false
                 }
                 .labelStyle(.iconOnly).help("monitor.clear_filters").accessibilityLabel("monitor.clear_filters")
             }
@@ -340,13 +353,6 @@ struct ActivityView: View {
                 } action: {
                     flowButton = $0
                 }
-            Button("activity.copy_for_agent", systemImage: copied ? "checkmark" : "doc.on.doc") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(Activity.text(groups), forType: .string)
-                copied = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
-            }
-            .help("activity.copy_help").disabled(groups.isEmpty)
             Toggle("monitor.toggle_details", systemImage: "sidebar.right", isOn: $details.animation(.smooth(duration: 0.25)))
                 .toggleStyle(.button).labelStyle(.iconOnly).help(PanelCommands.help("monitor.toggle_details", "⌥⌘0")).accessibilityLabel(
                     "monitor.toggle_details")
@@ -403,7 +409,7 @@ struct ActivityView: View {
         Binding {
             kinds.contains(kind)
         } set: { on in
-            if on { kinds.insert(kind) } else { kinds.remove(kind) }
+            if on { model.filters.timeline.kinds.insert(kind) } else { model.filters.timeline.kinds.remove(kind) }
         }
     }
 
@@ -482,6 +488,10 @@ struct ActivityView: View {
                                     }
                                     // The line itself, chosen and in view among the ones around it.
                                     Button("activity.open_logs", systemImage: "text.alignleft") {
+                                        // Neither the text nor the origin left in Logs may hide the line asked for.
+                                        model.filters.logs.text = ""
+                                        let line = model.console.first { $0.id == item.id }
+                                        if line?.matches(model.filters.logs.origin) == false { model.filters.logs.origin = "all" }
                                         model.consoleFocus = item.id
                                         model.monitorTab = "logs"
                                     }

@@ -90,6 +90,20 @@ struct UpdateTests {
         #expect(updater.step == .available)
     }
 
+    @Test @MainActor func lookingWhenItOpensSpeaksOnlyOfANewerVersion() async {
+        let updater = Updater()
+        let same = await updater.look(than: "0.6.0") { Update.Release(version: "0.6.0", notes: "", size: 1) }
+        #expect(same == nil && updater.pending == nil && updater.release == nil)
+        let offline = await updater.look(than: "0.6.0") { throw Update.Problem(key: "update.no_internet") }
+        #expect(offline == nil && updater.step == .checking)  // not a failure to show
+        let found = await updater.look(than: "0.5.0") { Update.Release(version: "0.6.0", notes: "", size: 1) }
+        #expect(found?.version == "0.6.0" && updater.pending == found && updater.step == .available)
+        // Left for later, and shown again from the mark.
+        (updater.release, updater.step) = (nil, .checking)
+        updater.offer()
+        #expect(updater.release == found && updater.step == .available)
+    }
+
     private func fakeApp(in folder: URL, version: String, system: String) throws -> URL {
         let contents = folder.appendingPathComponent("Simulacro.app/Contents")
         for name in ["MacOS", "Resources"] {

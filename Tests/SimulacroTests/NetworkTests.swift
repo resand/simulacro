@@ -120,6 +120,39 @@ struct NetworkTests {
         #expect(report.hasSuffix("\nError: offline"), Comment(rawValue: report))
     }
 
+    private static func made(_ method: String, _ url: String, status: Int = 200, body: String = "") throws -> NetEntry {
+        let json: [String: Any] = [
+            "app": "a", "method": method, "url": url, "time": 0, "status": status, "ms": 1, "requestHeaders": ["A": "1"],
+            "requestBody": "", "responseHeaders": [String: String](), "responseBody": body, "error": "",
+        ]
+        return try JSONDecoder().decode(NetEntry.self, from: JSONSerialization.data(withJSONObject: json))
+    }
+
+    @Test func severalRequestsAreReportedOneAfterAnother() throws {
+        let entries = [try Self.made("GET", "https://x.dev/a", body: "first"), try Self.made("POST", "https://x.dev/b", body: "second")]
+        let text = NetEntry.report(entries) { $0.uppercased() }
+        #expect(text.hasPrefix("===== 1 of 2 =====\nGET https://x.dev/a\n"), Comment(rawValue: text))
+        #expect(text.contains("## Response\nFIRST\n\n===== 2 of 2 =====\nPOST https://x.dev/b\n"), Comment(rawValue: text))
+        #expect(text.hasSuffix("SECOND\n"))
+        #expect(entries[0].weight == "https://x.dev/a".count + "first".count + 2)
+    }
+
+    @Test func requestFiltersAddUpAndClearKeepsWhatWasChosen() throws {
+        let failed = try Self.made("POST", "https://x.dev/Users/1", status: 500)
+        let fine = try Self.made("GET", "https://y.dev/users/1")
+        var filters = MonitorFilters.Requests()
+        #expect([failed, fine].allSatisfy(filters.matches))
+        filters.text = "users"
+        #expect([failed, fine].allSatisfy(filters.matches))
+        filters.onlyErrors = true
+        #expect(filters.matches(failed) && !filters.matches(fine))
+        filters.host = "y.dev"
+        #expect(!filters.matches(failed))
+        filters.chosen = [fine.id]
+        filters.clear()
+        #expect(filters.matches(failed) && filters.chosen == [fine.id])
+    }
+
     /// Only rules that are on and have a pattern reach the library, in order, with the fields it reads.
     @Test func mockRulesFileHoldsOnlyActiveRules() throws {
         var first = MockRule()
@@ -367,5 +400,26 @@ struct NetworkTests {
         let sent = try #require(JSONSerialization.jsonObject(with: MockRule.file([editing])) as? [[String: Any]])
         #expect(sent[0]["headers"] as? [String: String] == ["A": "1"])
         #expect(HTTPHeader.parse("X-Empty:")?.value == "")
+    }
+
+    /// Too much for the clipboard is asked about, whether its size was known before writing it or only after. What was in
+    /// the clipboard stays: neither gets as far as touching it.
+    @Test @MainActor func tooMuchToCopyIsOfferedAsAFile() async throws {
+        let exporter = Exporter()
+        await exporter.copy(Exported("known", size: Exporter.mostCopied + 1) { "" })
+        #expect(exporter.tooBig?.name == "known")
+        await exporter.copy(Exported("found") { String(repeating: "x", count: Exporter.mostCopied + 1) })
+        #expect(exporter.tooBig?.name == "found")
+        #expect(exporter.tooBig?.size == Exporter.mostCopied + 1)
+        #expect(!exporter.copied)
+    }
+
+    /// The list on the left takes room from the tabs: a window where all the names fit in Logs is too narrow in Network.
+    @Test func theTabsSayWhatFitsNextToTheSidebar() {
+        #expect(TabNames(width: 1280, sidebar: nil) == .all)
+        #expect(TabNames(width: 1280, sidebar: 360) == .chosen)
+        #expect(TabNames(width: 1400, sidebar: 360) == .all)
+        #expect(TabNames(width: 900, sidebar: nil) == .chosen)
+        #expect(TabNames(width: 900, sidebar: 360) == .none)
     }
 }

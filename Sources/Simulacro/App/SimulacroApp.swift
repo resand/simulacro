@@ -47,6 +47,10 @@ struct SimulacroApp: App {
                 }
                 Divider()
             }
+            if let pending = model.updater.pending, !model.updater.busy {
+                Button(String(format: L("update.to"), pending.version), systemImage: "arrow.down.circle.fill") { model.showPendingUpdate() }
+                Divider()
+            }
             // An action started from here or with a shortcut has no panel in sight to say that it failed.
             if !model.error.isEmpty { Label(String(model.error.prefix(90)), systemImage: "exclamationmark.triangle") }
             if let app { Text(verbatim: "\(app.name) · \(L(model.connected ? "common.connected" : "panel.not_connected"))") }
@@ -92,6 +96,7 @@ struct SimulacroApp: App {
             Divider()
             Button("menu.settings", systemImage: "gearshape") { model.showSettings() }
             Button(model.updater.busy ? "update.menu_busy" : "update.menu", systemImage: "arrow.down.circle") { model.checkForUpdates() }
+            Menu("menu.help", systemImage: "questionmark.circle") { HelpItems(model: model) }
             Divider()
             Button("menu.quit_simulacro", systemImage: "power") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
@@ -99,14 +104,17 @@ struct SimulacroApp: App {
             // A problem with how this copy is set up shows without opening the menu: a badge in the icon, and in words
             // for VoiceOver.
             let attention = !delegate.model.setupProblems.isEmpty
+            let pending = delegate.model.updater.pending  // less urgent: a dot, and only when nothing is wrong
             let recording = delegate.model.recording != nil  // started with a shortcut, nothing else on screen says so
-            (recording ? Image(systemName: "record.circle") : Image(nsImage: attention ? Self.iconWithBadge : Self.icon))
+            (recording
+                ? Image(systemName: "record.circle")
+                : Image(nsImage: attention ? Self.iconWithBadge : pending != nil ? Self.iconWithDot : Self.icon))
                 .accessibilityLabel(
                     recording
                         ? Text("menu.recording")
                         : attention
                             ? Text(verbatim: String(format: L("setup.menu"), delegate.model.setupProblems.count))
-                            : Text(verbatim: "Simulacro"))
+                            : Text(verbatim: pending.map { String(format: L("update.available"), $0.version) } ?? "Simulacro"))
         }
         // The menu bar of the app, there while a window of its own is open.
         .commands {
@@ -118,7 +126,6 @@ struct SimulacroApp: App {
             }
             CommandGroup(after: .appInfo) {
                 Button("update.menu") { delegate.model.checkForUpdates() }
-                Button("news.menu") { delegate.model.showNews() }
             }
             CommandGroup(replacing: .appSettings) {
                 Button("menu.settings") { delegate.model.showSettings() }.keyboardShortcut(",")
@@ -127,7 +134,7 @@ struct SimulacroApp: App {
                 Button("menu.close_window") { NSApp.keyWindow?.performClose(nil) }.keyboardShortcut("w")
             }
             PanelCommands(model: delegate.model)
-            CommandGroup(replacing: .help) {}  // there is no help book: the item only said so
+            CommandGroup(replacing: .help) { HelpItems(model: delegate.model) }  // there is no help book: the item only said so
         }
     }
 
@@ -155,10 +162,11 @@ struct SimulacroApp: App {
 
     /// Our own menu bar icon, the mark of the app icon in one colour: a device and, behind it, its fainter likeness.
     /// Kept in step by hand with `Brand/menubar.svg`.
-    static let icon = drawIcon(badge: false)
+    static let icon = drawIcon()
     static let iconWithBadge = drawIcon(badge: true)
+    static let iconWithDot = drawIcon(dot: true)
 
-    private static func drawIcon(badge: Bool) -> NSImage {
+    private static func drawIcon(badge: Bool = false, dot: Bool = false) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
             // The likeness is a solid half-strength line here: the dots of the app icon vanish at this size.
             let likeness = NSBezierPath()
@@ -187,6 +195,12 @@ struct SimulacroApp: App {
                 NSGraphicsContext.current?.compositingOperation = .clear
                 NSBezierPath(roundedRect: NSRect(x: 12.8, y: 4, width: 1.4, height: 3.2), xRadius: 0.6, yRadius: 0.6).fill()
                 NSBezierPath(ovalIn: NSRect(x: 12.75, y: 1.8, width: 1.5, height: 1.5)).fill()
+            }
+            if dot {  // a new version: smaller, on top and without the mark, so it is not taken for a problem
+                NSGraphicsContext.current?.compositingOperation = .clear
+                NSBezierPath(ovalIn: NSRect(x: 10.6, y: 10.6, width: 8, height: 8)).fill()
+                NSGraphicsContext.current?.compositingOperation = .sourceOver
+                NSBezierPath(ovalIn: NSRect(x: 12, y: 12, width: 5.6, height: 5.6)).fill()
             }
             return true
         }
@@ -297,6 +311,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             firstTime: !UserDefaults.standard.bool(forKey: "welcomed"))
         UserDefaults.standard.set(Version.short, forKey: "version.last")
         if !news.isEmpty { model.showNews(news) }
+        model.lookForUpdate()
         // The first time, a new icon among many is all there would be to see.
         if !UserDefaults.standard.bool(forKey: "welcomed") {
             UserDefaults.standard.set(true, forKey: "welcomed")
