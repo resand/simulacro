@@ -4,7 +4,7 @@ import SwiftUI
 /// browser, and carry nothing about this Mac or its apps.
 struct HelpItems: View {
     let model: PanelModel
-    private static let project = "https://github.com/resand/simulacro"
+    static let project = "https://github.com/resand/simulacro"
 
     var body: some View {
         Button("news.menu", systemImage: "sparkles") { model.showNews() }

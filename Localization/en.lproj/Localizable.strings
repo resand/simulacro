@@ -1064,6 +1064,7 @@
 "settings.guide_state.taken" = "There is already a “simulacro” folder there that is not a link. Remove it first.";
 "about.title" = "About";
 "about.menu" = "About Simulacro";
+"about.by" = "Made by";
 "about.what" = "Debug and test iOS apps in the simulator: network, screens, logs, mocked responses, flows that repeat themselves and control by AI agents. For native apps and, mostly, Flutter.";
 "about.version" = "Version";
 "about.built" = "Built";

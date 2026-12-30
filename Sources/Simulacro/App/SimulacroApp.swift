@@ -97,6 +97,7 @@ struct SimulacroApp: App {
             Button("menu.settings", systemImage: "gearshape") { model.showSettings() }
             Button(model.updater.busy ? "update.menu_busy" : "update.menu", systemImage: "arrow.down.circle") { model.checkForUpdates() }
             Menu("menu.help", systemImage: "questionmark.circle") { HelpItems(model: model) }
+            Button("about.menu", systemImage: "info.circle") { model.showAbout() }
             Divider()
             Button("menu.quit_simulacro", systemImage: "power") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
@@ -119,10 +120,7 @@ struct SimulacroApp: App {
         // The menu bar of the app, there while a window of its own is open.
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("about.menu") {
-                    delegate.model.settingsSection = "about"
-                    delegate.model.showSettings()
-                }
+                Button("about.menu") { delegate.model.showAbout() }
             }
             CommandGroup(after: .appInfo) {
                 Button("update.menu") { delegate.model.checkForUpdates() }

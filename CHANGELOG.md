@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+#### Panel and windows
+
+- **About Simulacro, in a window of its own.** The version at a glance, in the menu bar icon's menu too. It used to open Settings, where the rest still is.
+
 ## [0.6.0] - 2026-12-30
 
 ### Added

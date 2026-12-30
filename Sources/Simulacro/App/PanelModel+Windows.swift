@@ -95,6 +95,23 @@ extension PanelModel {
         checkSetup()  // the app may have been moved, or Xcode installed, since it opened
     }
 
+    /// The Mac's own About window: the icon, the version and the copyright come from Info.plist. The rest is in Settings ▸ About.
+    func showAbout() {
+        let by = "\(L("about.by")) [René Sandoval](https://renes.dev) · [GitHub](\(HelpItems.project))"
+        let credits = NSMutableAttributedString(
+            attributedString: NSAttributedString((try? AttributedString(markdown: by)) ?? AttributedString(by)))
+        let centered = NSMutableParagraphStyle()
+        centered.alignment = .center
+        credits.addAttributes(
+            [
+                .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.labelColor,
+                .paragraphStyle: centered,
+            ],
+            range: NSRange(location: 0, length: credits.length))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+        if Snapshot.path == nil { NSApp.activate(ignoringOtherApps: true) }  // from the menu bar, Simulacro is not in front
+    }
+
     /// What changed in each version, read from the changelog that travels inside the app. `fresh`: only those, just updated.
     func showNews(_ fresh: [Changelog.Release] = []) {
         if newsWindow == nil {
